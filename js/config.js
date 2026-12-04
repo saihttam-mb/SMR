@@ -84,6 +84,7 @@ let pauseStartTime = 0;
 function getLevelMode(lvl) {
   if (testMode) return 'LAB';
   let n = (lvl !== undefined) ? lvl : level;
+  if (n === 99) return 'SEWER_SIDEVIEW';
   if (n >= 13) return 'LAB';
   if (n >= 10) return 'SEWER_TOPDOWN';
   if (n >= 7)  return 'SEWER_SIDEVIEW';
@@ -94,6 +95,7 @@ const SEWER_LEVEL_META = {
   7:  { name: 'Upper Drains',     short: 'Drains',    act: 'SEWER' },
   8:  { name: 'Flooded Junction', short: 'Junction',  act: 'SEWER' },
   9:  { name: 'Deep Sump',        short: 'Deep Sump', act: 'SEWER' },
+  99: { name: 'Drowned Shaft',    short: '99 Shaft',  act: 'SEWER' },
   10: { name: 'Catacombs Entry',  short: 'Catacombs', act: 'CHASE' },
   11: { name: 'Cistern Maze',     short: 'Cistern',   act: 'CHASE' },
   12: { name: 'Gator Nest',       short: 'Gator Nest', act: 'CHASE' }

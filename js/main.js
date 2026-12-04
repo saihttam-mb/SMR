@@ -18,7 +18,7 @@ function getMusicTrackForLevel(lvl) {
   if (lvl === 1 || lvl === 2) return 'dojo_sid';
   if (lvl === 3 || lvl === 4) return 'spy_5_4';
   if (lvl === 5 || lvl === 6) return 'shadow_strings';
-  if (lvl >= 7 && lvl <= 9)   return 'west_coast_still';
+  if (lvl === 99 || (lvl >= 7 && lvl <= 9)) return 'west_coast_still';
   if (lvl >= 13)              return 'psy_jungle';
   return null;
 }
@@ -221,8 +221,8 @@ function resetGame(keepLevel, levelDef) {
   sewerSide         = null;
   sewerTop          = null;
   gameMode          = getLevelMode(level);
-  timerActive       = (testMode || level <= 6 || level >= 13);
-  if (!testMode && level >= 13 && !userToggledMusic) {
+  timerActive       = (testMode || (level !== 99 && (level <= 6 || level >= 13)));
+  if (!testMode && level >= 13 && level !== 99 && !userToggledMusic) {
     musicEnabled = true; // Auto-play showcase Psychedelic Jungle soundtrack unless muted with [M]
   }
   scrollSpeed       = 0;
@@ -1100,6 +1100,7 @@ function keyPressed() {
       return;
     }
     if (key >= '1' && key <= '9') { cheatStartLevel(int(key), false); return; }
+    if (key === 'v' || key === 'V') { cheatStartLevel(99, false); return; }
     if (key === '0')              { cheatStartLevel(10, false); return; }
     if (key === '-')              { cheatStartLevel(11, false); return; }
     if (key === '=')              { cheatStartLevel(12, false); return; }
@@ -1171,10 +1172,11 @@ function keyPressed() {
   // ── Level Complete ────────────────────────────────────────────────────────
   if (gameState === 'levelComplete') {
     if (keyCode === ENTER || key === 'r' || key === 'R') {
-      if (!testMode && level % 3 === 0 && level <= 12 && typeof openShopScreen === 'function') {
+      if (!testMode && (level === 99 || (level % 3 === 0 && level <= 12)) && typeof openShopScreen === 'function') {
         openShopScreen();
       } else {
-        level++;
+        if (level === 99) level = 10;
+        else level++;
         resetGame(true);
       }
     }
@@ -1227,16 +1229,17 @@ function keyPressed() {
 function mousePressed() {
   if (typeof JungleSFX !== 'undefined') JungleSFX.unlock();
 
-  // ── Dev Cheat Mode level selector clicks (Levels 1–13 + Bosses + Shop) ────
+  // ── Dev Cheat Mode level selector clicks (Levels 1–13 + 99 + Bosses + Shop) ──
   if (cheatMenuOpen && typeof getCheatMenuLayout === 'function') {
     const L = getCheatMenuLayout();
-    for (let i = 0; i < 13; i++) {
+    const cheatLevels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 99, 10, 11, 12, 13];
+    for (let i = 0; i < cheatLevels.length; i++) {
       let r = Math.floor(i / L.cols);
       let c = i % L.cols;
       let bx = L.px + L.padX + c * (L.btnW + L.gap);
       let by = L.gridY + r * (L.btnH + L.gap);
       if (mouseX > bx && mouseX < bx + L.btnW && mouseY > by && mouseY < by + L.btnH) {
-        cheatStartLevel(i + 1, false);
+        cheatStartLevel(cheatLevels[i], false);
         return;
       }
     }

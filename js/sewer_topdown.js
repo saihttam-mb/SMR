@@ -174,13 +174,21 @@ SewerTopdownStage.prototype._buildMaze = function (lvl) {
   this.grid[exitR][exitC] = STD_FLOOR;
   this.exitObj = { c: exitC, r: exitR, x: (exitC + 0.5) * ts, y: (exitR + 0.5) * ts };
 
-  // Key placed in a fresh location away from spawn, exit, and the old upper-right corner!
+  // Key placement:
+  //   - Level 12: strictly on the LEFT side of the labyrinth (mid-left to bottom-left wing)
+  //   - Levels 10–11: fresh location away from spawn, exit, and the old upper-right corner
   this.floorTiles = floors.slice();
-  let keyCands = floors.filter(([c, r]) =>
-    Math.hypot(c - 1, r - 1) > this.cols * 0.48 &&
-    Math.hypot(c - exitC, r - exitR) > 6 &&
-    !(c > this.cols * 0.70 && r < this.rows * 0.35)
-  );
+  let keyCands = (lvl === 12)
+    ? floors.filter(([c, r]) =>
+        c <= Math.floor(this.cols * 0.35) &&
+        r >= Math.floor(this.rows * 0.45) &&
+        Math.hypot(c - 1, r - 1) > 7
+      )
+    : floors.filter(([c, r]) =>
+        Math.hypot(c - 1, r - 1) > this.cols * 0.48 &&
+        Math.hypot(c - exitC, r - exitR) > 6 &&
+        !(c > this.cols * 0.70 && r < this.rows * 0.35)
+      );
   if (keyCands.length === 0) {
     keyCands = floors.filter(([c, r]) => Math.hypot(c - 1, r - 1) > this.cols * 0.45 && Math.hypot(c - exitC, r - exitR) > 5);
   }
@@ -200,49 +208,64 @@ SewerTopdownStage.prototype._buildMaze = function (lvl) {
     }
   }
 
-  // 5. Sludge Puddles on Levels 11 & 12 (shortcuts for Jetpack Hover-Dash!)
-  if (lvl >= 11) {
-    let sludgeCount = (lvl === 11) ? 10 : 16;
-    let sCands = floors.filter(([c, r]) =>
-      Math.hypot(c - 1, r - 1) > 4 &&
-      Math.hypot(c - exitC, r - exitR) > 3 &&
-      !(c === kCell[0] && r === kCell[1])
-    );
-    for (let i = 0; i < sludgeCount && sCands.length > 0; i++) {
-      let idx = Math.floor(rng() * sCands.length);
-      let [sc, sr] = sCands.splice(idx, 1)[0];
-      this.grid[sr][sc] = STD_SLUDGE;
-    }
+  // 5. Paired Sludge Puddles across Levels 10–12 (2 adjacent sludge tiles so slowdown is clearly felt!)
+  let sludgePairTarget = (lvl === 10) ? 3 : (lvl === 11 ? 4 : 5);
+  let pairCands = [];
+  let isSludgeSafe = (c, r) => (
+    this.grid[r] && this.grid[r][c] === STD_FLOOR &&
+    Math.hypot(c - 1, r - 1) > 4 &&
+    Math.hypot(c - exitC, r - exitR) > 3 &&
+    !(c === kCell[0] && r === kCell[1]) &&
+    !(this.torchObj && c === this.torchObj.c && r === this.torchObj.r)
+  );
+  for (let [sc, sr] of floors) {
+    if (!isSludgeSafe(sc, sr)) continue;
+    if (isSludgeSafe(sc + 1, sr)) pairCands.push([[sc, sr], [sc + 1, sr]]);
+    if (isSludgeSafe(sc, sr + 1)) pairCands.push([[sc, sr], [sc, sr + 1]]);
+  }
+  for (let i = pairCands.length - 1; i > 0; i--) {
+    let j = Math.floor(rng() * (i + 1));
+    let tmp = pairCands[i]; pairCands[i] = pairCands[j]; pairCands[j] = tmp;
+  }
+  let placedPairs = [];
+  for (let [[c1, r1], [c2, r2]] of pairCands) {
+    if (placedPairs.length >= sludgePairTarget) break;
+    if (this.grid[r1][c1] !== STD_FLOOR || this.grid[r2][c2] !== STD_FLOOR) continue;
+    if (placedPairs.some(([pc, pr]) => Math.hypot(pc - c1, pr - r1) < 5)) continue;
+    this.grid[r1][c1] = STD_SLUDGE;
+    this.grid[r2][c2] = STD_SLUDGE;
+    placedPairs.push([c1, r1]);
   }
 
-  // 6. Flush Valves on Levels 11 & 12 (corridor levers blasting water down hallways!)
-  if (lvl >= 11) {
-    let valveTarget = (lvl === 11) ? 4 : 6;
-    let vCands = floors.filter(([c, r]) => {
-      if (Math.hypot(c - 1, r - 1) < 5) return false;
-      let straightH = (this.grid[r][c + 1] === STD_FLOOR && this.grid[r][c + 2] === STD_FLOOR);
-      let straightV = (this.grid[r + 1] && this.grid[r + 1][c] === STD_FLOOR && this.grid[r + 2] && this.grid[r + 2][c] === STD_FLOOR);
-      return straightH || straightV;
+  // 6. Omnidirectional Flush Valves across Levels 10–12 (only 2–3 per labyrinth; blast in ALL open directions!)
+  let valveTarget = (lvl === 10) ? 2 : 3;
+  let vCands = floors.filter(([c, r]) => {
+    if (Math.hypot(c - 1, r - 1) < 5) return false;
+    if (this.grid[r][c] !== STD_FLOOR) return false;
+    if (c === kCell[0] && r === kCell[1]) return false;
+    let openDirs = 0;
+    for (let [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (this.grid[r + dy] && this.grid[r + dy][c + dx] !== STD_WALL) openDirs++;
+    }
+    return openDirs >= 2;
+  });
+  for (let i = vCands.length - 1; i > 0; i--) {
+    let j = Math.floor(rng() * (i + 1));
+    let tmp = vCands[i]; vCands[i] = vCands[j]; vCands[j] = tmp;
+  }
+  // Prefer 3-way / 4-way junctions first so the all-direction blast feels awesome!
+  vCands.sort((a, b) => {
+    let cnt = ([c, r]) => [[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy]) => this.grid[r+dy] && this.grid[r+dy][c+dx] !== STD_WALL).length;
+    return cnt(b) - cnt(a);
+  });
+  for (let [vc, vr] of vCands) {
+    if (this.flushValves.length >= valveTarget) break;
+    if (this.flushValves.some(v => Math.hypot(v.c - vc, v.r - vr) < 7)) continue;
+    this.flushValves.push({
+      c: vc, r: vr,
+      x: (vc + 0.5) * ts, y: (vr + 0.5) * ts,
+      cooldown: 0
     });
-    for (let i = vCands.length - 1; i > 0; i--) {
-      let j = Math.floor(rng() * (i + 1));
-      let tmp = vCands[i]; vCands[i] = vCands[j]; vCands[j] = tmp;
-    }
-    for (let [vc, vr] of vCands) {
-      if (this.flushValves.length >= valveTarget) break;
-      if (this.flushValves.some(v => Math.hypot(v.c - vc, v.r - vr) < 6)) continue;
-      let dx = 0, dy = 0;
-      if (this.grid[vr][vc + 1] === STD_FLOOR && this.grid[vr][vc + 2] === STD_FLOOR) dx = 1;
-      else if (this.grid[vr][vc - 1] === STD_FLOOR && this.grid[vr][vc - 2] === STD_FLOOR) dx = -1;
-      else if (this.grid[vr + 1] && this.grid[vr + 1][vc] === STD_FLOOR) dy = 1;
-      else dy = -1;
-      this.flushValves.push({
-        c: vc, r: vr,
-        x: (vc + 0.5) * ts, y: (vr + 0.5) * ts,
-        dirX: dx, dirY: dy,
-        cooldown: 0
-      });
-    }
   }
 
   // 7. Stunning Spark Pickups (3–5 scattered across corridors)
@@ -449,14 +472,19 @@ SewerTopdownStage.prototype.triggerNearbyValve = function () {
 
 SewerTopdownStage.prototype._activateFlushValve = function (v) {
   v.cooldown = 900; // 15s cooldown
-  this.waterWaves.push({
-    x: v.x, y: v.y,
-    dx: v.dirX, dy: v.dirY,
-    life: 28,
-    distLeft: 5.5 * this.tileSize
-  });
-  this._spawnFx(v.x, v.y, [80, 200, 255], 16, 4.2);
-  this._spawnPopup(v.x, v.y - 22, 'FLUSH BLAST!', [95, 220, 255], 15);
+  // Fan pressurized water waves out in ALL open cardinal directions!
+  for (let [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    if (!this._isSolidForPlayer(v.c + dx, v.r + dy)) {
+      this.waterWaves.push({
+        x: v.x, y: v.y,
+        dx: dx, dy: dy,
+        life: 28,
+        distLeft: 5.5 * this.tileSize
+      });
+    }
+  }
+  this._spawnFx(v.x, v.y, [80, 200, 255], 20, 4.6);
+  this._spawnPopup(v.x, v.y - 22, 'ALL-WAY FLUSH BLAST!', [95, 220, 255], 15);
 };
 
 SewerTopdownStage.prototype._damagePlayer = function () {

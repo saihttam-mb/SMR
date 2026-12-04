@@ -1,132 +1,134 @@
 # Super Mole Rat – Lab Escape
 
-A browser-based 16:9 side-scrolling platformer built in **p5.js** with procedural art and a built-in Web Audio synth soundtrack. Play as a naked mole rat escaping a secret laboratory — across the lab workbench, through the ventilation ducts, out into the city streets, across sunny meadows, and into the deep forest — dodging hazards, defeating end-of-act bosses, collecting the hidden key, and reaching the exit door before the 120-second timer runs out.
+A zero-build, browser-based **16:9 (`1066×600`)** platformer and subterranean adventure built in **p5.js** with procedural vector art and a built-in Web Audio synth soundtrack & sound effects engine.
+
+Play as a naked mole rat escaping a secret laboratory across **13 levels and 4 distinct gameplay acts**: classic side-scrolling platforming through the Lab & City (**Levels 1–6**), *Limbo* × *Blackthorne*-inspired subterranean puzzle labyrinths (**Levels 7–9**), top-down fog-of-war alligator chase mazes (**Levels 10–12**), and a **Psychedelic Jungle** finale (**Level 13**).
 
 ---
 
-## Getting Started
+## How to Run
 
-No build step, no npm, no server required.
+No build step, no bundler, and no `npm` required.
 
-**Option 1 — Open directly:**
-```
-index.html   →  open in Firefox, Chrome, or Edge
-```
-
-**Option 2 — Local server (recommended if your browser blocks local file features):**
+### Option 1 — Local Server (Recommended)
 ```bash
 python3 -m http.server 8080
-# then open http://localhost:8080
 ```
+Then open **`http://localhost:8080`** in Chrome, Firefox, or Edge.
 
-**Interactive Previews:**
-- `preview_themes.html` — inspect all 10 level themes, parallax backgrounds, platforms, floor obstacles, and enemies
-- `preview_music.html` — audition all 15 built-in Web Audio retro-synth tracks
+### Option 2 — Open Directly
+Open [`index.html`](index.html) directly in any modern browser. *(A local server is recommended if your browser restricts local storage or audio autoplay on `file://` URLs.)*
 
-**CDN dependency:** p5.js v1.7.0 is loaded from `https://cdn.jsdelivr.net/npm/p5@1.7.0/lib/p5.js`.
+### Interactive Preview Tools
+- **`preview_sewer.html`** — Interactive zoom/pan blueprint viewer for **Levels 7–12** showing full layouts, riddles, connection arrows, lifts, enemies, and traps
+- **`preview_themes.html`** — Visual showcase for platformer themes, parallax backgrounds, platforms, floor obstacles, and enemies
+- **`preview_music.html`** — Web Audio audition player for all built-in retro-synth tracks
+
+**External Dependency:** p5.js v1.7.0 is loaded via CDN (`https://cdn.jsdelivr.net/npm/p5@1.7.0/lib/p5.js`).
 
 ---
 
 ## Controls
 
+### Global & Menu
 | Key | Action |
 |---|---|
-| `→` / `D` | Run right |
-| `←` / `A` | Run left |
-| `Space` / `W` / `↑` | Jump (from ground, platform, or solid hurdle) |
+| `Enter` / `R` | Start (Title), restart (Game Over), continue (Level Complete) |
 | `P` | Pause / resume |
 | `F` / button | Toggle fullscreen (16:9 responsive scaling) |
-| `M` / Title button | Toggle background music On / Off (default: Off) |
+| `M` / Title button | Toggle background music On / Off |
 | `1` / `2` / `3` (Title) | Select **Easy** / **Normal** / **Hard** difficulty |
-| `C` | Open **Dev Cheat Mode** (jump directly to Levels 1–10, `B` for Lv 4 Boss, `K` for Lv 6 Boss) |
-| `Enter` / `R` | Start (title), restart (game over), next level (level complete) |
-| `T` / click Test Mode | Enter Test Mode (title screen) |
-| `Q` | Skip current level (test mode) |
-| `1` / `G`, `2` / `M`, `3` / `B` | Rate level Good / Medium / Bad (test rating screen) |
-| `S` / `E` | Stop testing / Export `smr_complete.json` (test rating screen) |
+| `C` | Open **Dev Cheat Mode** (jump directly to any level or boss) |
+| `T` / `Q` | Enter Test Mode (Title) / Skip current test level |
+
+### Act 1 & Act 4 — Side-Scrolling Platformer (Levels 1–6 & 13)
+| Key | Action |
+|---|---|
+| `←` `→` / `A` `D` | Run left / right |
+| `Space` / `W` / `↑` | Jump (hold in mid-air to fire **Lab Jetpack** if owned) |
+
+### Act 2 — Subterranean Sewer Labyrinth (Levels 7–9)
+| Key | Action |
+|---|---|
+| `←` `→` / `A` `D` | Move left / right |
+| `Space` / `W` / `↑` | Jump, automatic ledge mantle, wall-kick, or Jetpack hover |
+| `E` / `Shift` | Turn valves, pull 3-position levers, strike organ pipes, dig dirt (`W+E` digs up-forward, `S+E` digs down), or **hold `E`** to push/pull crates |
+| `S` / `↓` | Hide inside dark `[S]` Shadow Alcoves to evade Searchlight Sentinels & the Beast |
+
+### Act 3 — Top-Down Sewer Chase (Levels 10–12)
+| Key | Action |
+|---|---|
+| `W` `A` `S` `D` / Arrows | 8-way movement with corner-sliding assist |
+| `Space` | Fire **Stunning Spark** (stuns nearby alligators) |
+| `E` | Trigger nearby **Flush Valve** (blasts pressurized water down corridors) |
+| `Shift` | **Jetpack Hover-Dash** (if owned; glides across sticky sludge) |
 
 ---
 
-## Escape Progression (10 Themed Levels)
+## 13-Level Campaign
 
-Every zone features 3-layer parallax backgrounds, themed static & moving platforms, substantial **solid floor hurdles** (jump over *or* stand on top), and **floor hazards** (jump over):
-
-| Levels | Act / Zones | Atmosphere & Floor Elements | Music (when ON) |
+| Levels | Act & Mode | Zones & Highlights | Music |
 |---|---|---|---|
-| **1–2** | **Containment Lab** → **Bio-Hazard Wing** | Lab workbench tabletop (test-tube racks, microscopes, spilled-flask acid puddles) → alert-lit corridor (biohazard drums, live sparking cables). *No spiders.* | *1 · Dojo Synth* |
-| **3–4** | **Main Air Ducts** → **Deep Exhaust Shafts** | Riveted HVAC ductwork with spinning fans (air-filter cabinets, floor fan grates) → hot exhaust shafts (pipe manifolds, telegraphed steam-jet vents). **Level 4 Boss: The Scientist.** | *3 · Secret Lab 5/4* |
-| **5–6** | **City Alleys** → **Downtown Night** | Dusk skyline & brick brownstones (trash bin & hydrant, oil flares) → neon night streets (roadwork barriers, steaming manholes). **Pigeons & jumping City Rats** (*no spiders*). **Level 6 Boss: Shady Stray Cat.** | *4 · Shadow Escape* |
-| **7–8** | **Sunny Meadow** → **Golden Fields** | Blue sky & rolling hills (hay bales, wildflower boulders, thorny brambles) → golden-hour fields bordering the treeline (farm crates, prickly thistles). | *(Silent for now)* |
-| **9–10+** | **Woodland Edge** → **Deep Forest** | Sunlit oak & birch canopy (mossy stumps, poison toadstools) → twilight ancient forest with fireflies (fallen moss logs, glowing spore briars). | *(Silent for now)* |
+| **1–2** | **Act 1 · Lab** *(Platformer)* | **Containment Lab** → **Bio-Hazard Wing** — Workbench tabletops, spilled-flask acid, biohazard drums, live cables. | *Dojo Synth* |
+| **3–4** | **Act 1 · Vents** *(Platformer)* | **Main Air Ducts** → **Deep Exhaust Shafts** — Spinning HVAC fans, steam-jet vents, hanging spiders. **Level 4 Boss: The Scientist (`5 HP`).** | *Secret Lab 5/4* |
+| **5–6** | **Act 1 · City** *(Platformer)* | **City Alleys** → **Downtown Night** — Dusk/neon streets, swooping pigeons, leaping city rats. **Level 6 Boss: Shady Stray Cat (`5 Hearts`).** | *Shadow Escape* |
+| **7–9** | **Act 2 · Sewer Labyrinth** *(Side-View Puzzle)* | **Upper Drains** (`4560×2520`), **Flooded Junction** (`5400×2880`), **Deep Sump / Drowned Cathedral** (`8640×4680`) — Vertical chain-hoist lifts, recessed acid pits, wooden crates & pressure plates, Blackthorne `[S]` shadow alcoves, age-pictogram chimes, stepped flood cisterns & buoyant rafts, Three Sleepers 3×3 levers, Tonleiter Organ Pipe Choir (auto-pauses music inside the pipe room), caged Giant Alligator chase & living acid-pit bridge, periodic green toxic fume vents, 2-stomp Bandit Raccoons carrying caged Baby Mole Rats, Mind Leeches, and Jaw Traps. | *West Coast Bounce* *(auto-mutes in Lv 9 Organ Room)* |
+| **10–12** | **Act 3 · Sewer Chase** *(Top-Down Maze)* | **Catacombs Entry** (`23×17`), **Cistern Maze** (`27×21`), **Gator Nest** (`31×23`) — Persistent Fog of War, dedicated right-side minimap sidebar, Mole-Sized Grates, Flush Valves, Stunning Sparks, Rampage Pills, timed alligator reinforcements, and a random **Torch** in Level 12 that reveals the entire labyrinth. | *(Atmospheric)* |
+| **13** | **Act 4 · Finale** *(Platformer)* | **Psychedelic Jungle** — Neon canopy, biting floor Snakes, coconut-throwing Tree Apes, and the **Giant Snake End Boss (`5 Hearts`, tail-stomp battle)** with custom jungle SFX. | *Psychedelic Jungle* |
 
 ---
 
-## Enemies & End Bosses
+## Retro Gadget Shop, Companions & Skins
 
-### Regular Enemies
-- **Bee** *(Lab, Vents, Meadow, Forest)*: Flies left (with gentle vertical bob from Level 2+). Stomp from above for `+100` pts + bounce; side/bottom contact deals 1 damage.
-- **Ant** *(Lab, Vents, Meadow, Forest)*: Walks along the floor. Jump over, burn with Torch (`+50` pts), or stomp from above while **Big Player** is active (`+50` pts).
-- **Spider** *(Levels 3–4, 7–10+)*: Hangs on silk threads beneath platforms in a yo-yo drop/climb cycle. Cannot be stomped; Torch kills permanently (`+200` pts).
-- **Pigeon** *(City Levels 5–6)*: Larger swooping city pigeon flying up and down. Stomp from above (`+100` pts) or burn with Torch.
-- **City Rat** *(City Levels 5–6)*: Dark furry alley rat that runs along the sidewalk and **leaps forward once near the middle of the screen**.
+Collect coins and chain enemy stomps (`1.5×`–`3×` combo bonuses) to visit the **Retro Gadget Shop** after Levels **3, 6, 9, and 12**:
 
-### End Bosses
-- **Level 4 — The Scientist's Hand & Glass Jar (`5 HP`)**:
-  - Locks the arena before the lab exit. A gloved scientist hand holding an inverted glass beaker patrols overhead and suddenly slams down to trap the mole rat.
-  - Getting caught in the glass restarts Level 4.
-  - A **Toxic Fume Button** appears randomly on the floor — **jump onto it** to blast toxic fumes at the hand (`-1 HP`), after which the button disappears for **5 seconds** before reappearing elsewhere. Defeating the Scientist (`+1000` pts) unlocks the exit to the City.
-- **Level 6 — Shady Stray Cat (`5 Hearts`)**:
-  - Twice the size of the mole rat (`100×80 px`), guarding the exit of Downtown Night.
-  - Dashes fast across the arena while scratching in front of her, then stops on the opposite side to **wildly scratch all around her for 2–4 seconds** (impossible to jump on during frenzy) before dashing back.
-  - **Jump onto her head/back** while she dashes to deal 1 damage — she gets spinning stars around her head, blinks, and is **invincible for 3 seconds**.
-  - **Phase 2 (after losing 3 hearts)**: She **jumps and scratches** all the way across the arena. Defeating her (`+1200` pts) unlocks the exit to the Sunny Meadow.
+- **Extra Heart (`100` coins)**: Permanent `+1` heart up to the **7-heart maximum**.
+- **Speed Pill (`20` coins)**: Stacks up to Level 2 (`+15%` / `+30%` movement speed).
+- **Hedgehog Suit (`75` coins)**: Spiky back lets you parry charging gators in Act 3 and pop spiders/rats from below.
+- **Lab Jetpack (`40` coins)**: Mid-air hover in side-view levels and Hover-Dash across sludge in top-down mazes (breaks if you lose a heart).
+- **Unlockable Skins** *(saved in `localStorage`; resets to default skin on death restart while keeping unlocked skins)*: **Classic**, **Albino**, **Hazmat**, and **Cyber** (glows above fog).
+- **Baby Mole Rat Companions**: Free trapped Baby Mole Rats from Bandit Raccoons (Levels 7–9), hidden diggable burrows (Levels 7 & 9), or Mystery Boxes. You can **collect multiple Baby Mole Rats** — they trail behind you (`► BABY ×N`) and each absorbs 1 hit.
 
 ---
 
 ## Difficulty Modes
 
-Selectable on the Title Screen (`1` / `2` / `3` or click) and saved to `localStorage`:
+Selectable on the Title Screen (`1` / `2` / `3`) and persisted in `localStorage`:
 
-| Mode | Base Enemy Speed | Spawn Density | Speed Scaling per Level |
+| Mode | Speed & Density | Act 2 (Levels 7–9) | Act 3 (Levels 10–12) |
 |---|---|---|---|
-| **Easy** | `0.72×` | `0.62×` | `+5%` / level |
-| **Normal** *(default)* | `1.00×` | `1.00×` | `+6%` / level |
-| **Hard** | `1.55×` | `1.25×` | `+7%` / level |
+| **Easy** | `0.72×` speed, `0.62×` spawns | ~50% fewer spiders, patrolling rats & pit gators; longer fume vent safe windows | No extra timed alligator spawns |
+| **Normal** *(default)* | `1.00×` speed, `1.00×` spawns | Full enemy & hazard roster | Spawns a new alligator every **20 seconds** |
+| **Hard** | `1.55×` speed, `1.25×` spawns | Faster patrols, tighter chase pacing | Spawns a new alligator every **15 seconds** |
 
 ---
 
-## Items & Power-ups
+## Project Structure
 
-- **Golden Key**: Hidden on a reachable static platform; unlocks the exit door.
-- **Torch (Fire Mode — 7 seconds)**: Emits a fire trail, grants invincibility, and burns all regular enemies on contact.
-- **Flash (Speed Mode — 12 seconds)**: Boosts running speed to `10 px/frame` with cyan speed-lines.
-- **Surprise Box** *(1 per level, no consecutive duplicates)*: Triggers one of 10 random effects — **Mirror Controls**, **Upside Down**, **Extra Heart** (persists across levels, max 6 lives), **2× Score**, **Big Player** (double size + ant/rat stomp), **Super Jump**, **Darkness** (10 s spotlight), **Bee/Pigeon Swarm** (two waves of 6), **Teleport** (warps forward + auto-collects key), or **Baby Mole Rat** (companion that absorbs the next hit).
-
----
-
-## Architecture
-
-No build tools or bundlers — `index.html` loads p5.js v1.7.0, the curated level pool, and modular scripts in global mode with a **fixed-timestep 60 Hz physics accumulator** and responsive **16:9 (`1066×600`)** canvas scaling:
-
-```
-├── index.html               Main game entry point
+```text
+├── index.html               Main game entry point (loads p5.js + modular js/ scripts)
 ├── style.css                16:9 responsive scaling & fullscreen button
-├── preview_themes.html      Interactive visual preview for Levels 1–10
-├── preview_music.html       Interactive Web Audio audition player (15 tracks)
+├── preview_sewer.html       Interactive blueprint viewer for Levels 7–12
+├── preview_themes.html      Visual preview for platformer themes & enemies
+├── preview_music.html       Interactive Web Audio soundtrack audition player
 ├── js/
-│   ├── config.js            Constants, difficulty presets, global state
-│   ├── level_gen.js         Seeded procedural generator (V6), ratings, Test Mode
-│   ├── art.js               Mole Rat, Bee, Ant, Spider, Pigeon, City Rat, items, door
+│   ├── config.js            Constants, difficulty presets, level metadata, global state
+│   ├── level_gen.js         Seeded procedural platformer generator, ratings, Test Mode
+│   ├── art.js               Procedural vector sprites (Mole Rat, enemies, items, doors)
 │   ├── themes.js            Levels 1–4 parallax backgrounds, platforms & obstacles
-│   ├── themes_outdoor.js    Levels 5–10+ City, Meadow & Forest themes & obstacles
-│   ├── entities.js          Player, enemies, Platform, FloorObstacle, SurpriseBox, Particle
+│   ├── themes_outdoor.js    Levels 5–6 City & outdoor parallax themes
+│   ├── entities.js          Platformer Player, enemies, platforms, coins, SurpriseBox
 │   ├── boss.js              Level 4 ScientistBoss & Level 6 StrayCatBoss
-│   ├── music.js             Web Audio lookahead retro synth engine (tracks 1–5)
-│   ├── music_extra.js       Additional 10 tracks (tracks 6–15)
+│   ├── sewer_sideview.js    Act 2 engine (Levels 7–9): lifts, crates, vents, raccoons, gators
+│   ├── sewer_lv9.js         Level 9 Drowned Cathedral: levers, organ pipes, Beast chase, leeches
+│   ├── sewer_topdown.js     Act 3 engine (Levels 10–12): mazes, fog of war, sidebar minimap, Torch
+│   ├── jungle.js            Act 4 Level 13 Psychedelic Jungle, Snakes, Apes, Giant Snake Boss & SFX
+│   ├── music.js             Web Audio lookahead retro-synth music engine
+│   ├── music_extra.js       Additional synth tracks (including West Coast Bounce)
+│   ├── shop.js              Retro Gadget Shop & persistent skins
 │   ├── ui.js                HUD, Title, Pause, Cheat Mode, Game Over, Level Complete
-│   └── main.js              p5.js lifecycle, 60 Hz fixed-timestep loop, input, music routing
-├── levels/best_levels.js    Curated levels generated by select_best_levels.py
-├── select_best_levels.py    CLI tool: smr_complete.json → levels/best_levels.js
-├── smr_handoff.md           Living developer architecture reference
-└── smr_dev_notes.md         Original physics & entity reference
+│   └── main.js              p5.js lifecycle, 60 Hz fixed-timestep loop, input & music routing
+├── levels/best_levels.js    Curated platformer levels
+├── backup.py                Snapshot & rollback manager (writes to backups/CHANGELOG.md)
+└── select_best_levels.py    CLI tool: smr_complete.json → levels/best_levels.js
 ```

@@ -542,7 +542,6 @@ SewerSideviewStage.prototype._updateLv9Extras = function () {
         cg.timer   = 110;
         cg.jawAnim = 1.0;
         cg.x       = p.x - 52;
-        this._spawnFx(p.x, p.y, [255, 70, 60], 22, 4.5);
         if (typeof JungleSFX !== 'undefined' && JungleSFX.jawSnap) JungleSFX.jawSnap();
         return;
       } else if (front > cg.pitC1 * ts + 40) {

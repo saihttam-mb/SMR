@@ -346,7 +346,7 @@ function drawLevelCompleteScreen() {
   textSize(21);
   text('Score:  ' + score, width / 2, py + 180);
 
-  let shopNext = (!testMode && level % 3 === 0 && level <= 12);
+  let shopNext = (!testMode && (level === 99 || (level % 3 === 0 && level <= 12)));
   if (shopNext) {
     fill(255, 220, 65);
     textSize(14.5);
@@ -798,21 +798,23 @@ function drawCheatMenu() {
 
   fill(165, 200, 185);
   textSize(10.5);
-  text('Click any level or press 1–9, 0 (10), - (11), = (12), ] (13), B / K / J (Bosses), S (Shop), C / ESC', width / 2, L.py + 46);
+  text('Click any level or press 1–9, V (99), 0 (10), - (11), = (12), ] (13), B / K / J (Bosses), S (Shop), C / ESC', width / 2, L.py + 46);
 
+  const cheatLevels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 99, 10, 11, 12, 13];
   const shortNames = [
     'Lab Bench', 'Bio-Hazard', 'Air Ducts', 'Exhaust', 'City Dusk', 'City Night', 'Drains 2D',
-    'Junction 2D', 'Deep Sump', 'Catacombs', 'Cistern', 'Gator Nest', 'Psy Jungle'
+    'Junction 2D', 'Deep Sump', 'Raft Shaft', 'Catacombs', 'Cistern', 'Gator Nest', 'Psy Jungle'
   ];
 
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < cheatLevels.length; i++) {
     let r = Math.floor(i / L.cols);
     let c = i % L.cols;
     let bx = L.px + L.padX + c * (L.btnW + L.gap);
     let by = L.gridY + r * (L.btnH + L.gap);
-    let lv = i + 1;
+    let lv = cheatLevels[i];
     let isCur = (level === lv && gameState !== 'title');
-    let actCol = (lv <= 6) ? [72, 155, 110] : (lv <= 9 ? [70, 195, 145] : (lv <= 12 ? [80, 175, 235] : [225, 85, 255]));
+    let is99  = (lv === 99);
+    let actCol = is99 ? [110, 225, 210] : ((lv <= 6) ? [72, 155, 110] : (lv <= 9 ? [70, 195, 145] : (lv <= 12 ? [80, 175, 235] : [225, 85, 255])));
 
     fill(isCur ? color(34, 92, 54) : color(26, 40, 54));
     rect(bx, by, L.btnW, L.btnH, 8);
@@ -828,7 +830,7 @@ function drawCheatMenu() {
     textAlign(CENTER, CENTER);
     text('Lv ' + lv, bx + L.btnW / 2, by + 18);
     textStyle(NORMAL);
-    fill(lv === 13 ? color(255, 155, 255) : (lv <= 6 ? color(170, 215, 190) : (lv <= 9 ? color(135, 240, 195) : color(140, 220, 255))));
+    fill(lv === 13 ? color(255, 155, 255) : (is99 ? color(135, 248, 225) : (lv <= 6 ? color(170, 215, 190) : (lv <= 9 ? color(135, 240, 195) : color(140, 220, 255)))));
     textSize(9.5);
     text(shortNames[i], bx + L.btnW / 2, by + 37);
   }

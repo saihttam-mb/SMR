@@ -184,6 +184,7 @@
       <button class="tab-btn active" data-lv="7">Lv 7 · Drains</button>
       <button class="tab-btn" data-lv="8">Lv 8 · Cisterns</button>
       <button class="tab-btn" data-lv="9">Lv 9 · Deep Sump</button>
+      <button class="tab-btn" data-lv="99">Lv 99 · Raft Shaft</button>
       <button class="tab-btn topdown" data-lv="10">Lv 10 · Catacombs</button>
       <button class="tab-btn topdown" data-lv="11">Lv 11 · Cistern Maze</button>
       <button class="tab-btn topdown" data-lv="12">Lv 12 · Gator Nest</button>
@@ -241,6 +242,7 @@
   <script src="js/level_gen.js"></script>
   <script src="js/sewer_sideview.js"></script>
   <script src="js/sewer_lv9.js"></script>
+  <script src="js/sewer_lv9b.js"></script>
   <script src="js/sewer_topdown.js"></script>
 
   <script>
@@ -284,6 +286,11 @@
         ['3. Riddle II — Tonleiter Organ Pipe Choir', 'Strike the 5 organ pipes (cols 176–208) in ascending musical scale order from deepest/longest to highest/shortest (DO → RE → MI → FA → SOL) to raise the Choir Gate!'],
         ['4. Baby Mole Rat & Limbo Hazards', 'Dig through Tier 2\'s west dirt mound (cols 30–41) to free the Baby Mole Rat companion. Watch out for ceiling Mind Leeches (reversed controls; cured in light shafts!) and rusty Jaw Traps!']
       ],
+      99: [
+        ['1. Extended Top Gallery + Unjumpable Chasm', 'Tier 1 (row 20) extends east past col 180 through brown rats and hanging spiders to an 18-tile chasm overlooking the Exit Hatch on the far right (too wide to jump!).'],
+        ['2. Grand Rising Color-Raft Shaft (3 Riddles)', 'At the bottom-right end (row 176), board the wide Floating Raft with RED, YELLOW, and BLUE valves in the center and solve 3 color riddles: (I) GREEN (Yellow+Blue), (II) VIOLET (Red+Blue), (III) BLUE (Blue only).'],
+        ['3. Snapping Flesh-Eating Wall Plants', 'As colored water slowly lifts the raft through 3 stages to the top Exit Chamber, dodge snapping Flesh-Eating Plants lunging from the right and higher-up left shaft walls by scurrying to the opposite side of the raft!']
+      ],
       10: [
         ['Catacombs Entry (23×17)', '2 patrolling Alligators, Mole-Sized Grates (teal bars) that only the Mole Rat can squeeze through, and Stunning Spark pickups [SPACE].']
       ],
@@ -299,7 +306,7 @@
       currentLv = lv;
       level = lv;
       testMode = false;
-      isTopDown = (lv >= 10);
+      isTopDown = (lv >= 10 && lv <= 12);
       stage = isTopDown ? new SewerTopdownStage(lv) : new SewerSideviewStage(lv);
       fitToView();
       renderSidebar();
@@ -575,6 +582,28 @@
             ctx.arc(rc.x, rc.y, 13, 0, TWO_PI);
             ctx.fill();
           }
+          if (stage.colorShaft) {
+            const cs = stage.colorShaft;
+            ctx.fillStyle = 'rgba(70, 195, 225, 0.16)';
+            ctx.fillRect(cs.x1, 20 * ts, cs.w, cs.poolBotY - 20 * ts);
+            ctx.fillStyle = '#d48c46';
+            ctx.fillRect(cs.raft.x - cs.raft.w / 2, cs.raft.y - 7, cs.raft.w, 14);
+            // 3 colored valves (R/Y/B) on raft
+            for (let v of cs.valves) {
+              ctx.fillStyle = `rgb(${v.glow.join(',')})`;
+              ctx.beginPath(); ctx.arc(cs.raft.x + v.offsetX, cs.raft.y - 20, 11, 0, TWO_PI); ctx.fill();
+            }
+          }
+          for (let pl of (stage.wallPlants || [])) {
+            ctx.strokeStyle = '#55e068';
+            ctx.lineWidth = 3 / zoom;
+            ctx.beginPath();
+            ctx.moveTo(pl.anchorX, pl.y);
+            ctx.lineTo(pl.anchorX - pl.side * pl.maxReach, pl.y);
+            ctx.stroke();
+            ctx.fillStyle = '#ff4868';
+            ctx.beginPath(); ctx.arc(pl.anchorX - pl.side * pl.maxReach * 0.7, pl.y, 14, 0, TWO_PI); ctx.fill();
+          }
         }
       } else {
         // Top-Down Maze Overlays
@@ -730,6 +759,17 @@
           }
           for (let rc of (stage.raccoons || [])) {
             drawPill(rc.x, rc.y - 24, 'RACCOON (2 HITS) + BABY', '#281e30', '#ffc4e0', '#b8c6d8');
+          }
+          if (stage.colorShaft) {
+            const cs = stage.colorShaft;
+            drawPill(cs.raft.x, cs.raft.y - 42, 'COLOR-VALVE RAFT (R·Y·B)', '#142a38', '#98e8ff', '#58c4ff');
+            drawPill(cs.cx, 124 * ts, 'STOP 1: GREEN → VIOLET', '#241838', '#dfb4ff', '#a868f0');
+            drawPill(cs.cx, 72 * ts, 'STOP 2: VIOLET → BLUE', '#12283c', '#98dcff', '#48a8f8');
+          }
+          if (stage.wallPlants && stage.wallPlants.length) {
+            for (let pl of stage.wallPlants) {
+              drawPill(pl.anchorX - pl.side * 90, pl.y - 18, 'SNAP PLANT', '#381220', '#ff88a0', '#ff4868');
+            }
           }
           for (let z of stage.surgeZones) {
             drawPill(((z.c1 + z.c2) / 2) * ts, z.baseRow * ts - z.maxRisePx - 14, 'TIDAL ACID SURGE', '#143318', '#78ff8c', '#45e060');

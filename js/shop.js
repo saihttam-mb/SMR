@@ -135,7 +135,8 @@ function openShopScreen() {
 }
 
 function leaveShopToNextLevel() {
-  level++;
+  if (level === 99) level = 10;
+  else level++;
   resetGame(true);
 }
 
@@ -310,7 +311,8 @@ function drawShopScreen() {
   fill(135, 230, 210);
   textStyle(NORMAL);
   textSize(12.5);
-  text('LEVEL ' + level + ' CLEARED  \u2022  GEAR UP FOR LEVEL ' + (level + 1) + '  \u2022  KEYS [1-8] OR CLICK', width / 2, L.topY + 60);
+  let nextLvLabel = (level === 99) ? 10 : (level + 1);
+  text('LEVEL ' + level + ' CLEARED  \u2022  GEAR UP FOR LEVEL ' + nextLvLabel + '  \u2022  KEYS [1-8] OR CLICK', width / 2, L.topY + 60);
 
   // Coin Balance Pill (top-right inside header)
   let purseW = 166, purseH = 38;

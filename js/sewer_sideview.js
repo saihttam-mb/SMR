@@ -28,8 +28,8 @@ const SSV_VALVE_COLORS = {
 function SewerSideviewStage(lvl) {
   this.levelNum = lvl; // 7, 8, or 9
   this.tileSize = SSV_TILE;
-  // Vast worlds: Lv7 = 4560x2520, Lv8 = 5400x2880, Lv9 = 8640x4680 (doubled!)
-  this.cols     = (lvl === 7) ? 190 : (lvl === 8 ? 225 : 360);
+  // Vast worlds: Lv7 = 4560x2520, Lv8 = 5400x2880, Lv9 = 8640x4680, Lv99 = 9960x4680
+  this.cols     = (lvl === 99) ? 415 : ((lvl === 7) ? 190 : (lvl === 8 ? 225 : 360));
   this.rows     = (lvl === 7) ? 105 : (lvl === 8 ? 120 : 195);
   this.worldW   = this.cols * this.tileSize;
   this.worldH   = this.rows * this.tileSize;
@@ -69,8 +69,9 @@ function SewerSideviewStage(lvl) {
   this.chimeProgress = 0;
   this.floodProgress = 0;
 
-  // Lv 9: levers, organ pipes, mind leeches, jaw traps & the caged Beast
+  // Lv 9 & 9b: levers, organ pipes, mind leeches, jaw traps, Beast & color-raft shaft
   this._initLv9State();
+  if (typeof this._initLv9bState === 'function') this._initLv9bState();
 
   this.camX = 0;
   this.camY = 0;
@@ -83,6 +84,7 @@ function SewerSideviewStage(lvl) {
     onGround: false,
     standingLift: null,
     standingRaft: null,
+    standingColorRaft: false,
     standingCrate: null,
     grabbedCrate: null,
     hiddenInShadow: false,
@@ -502,18 +504,18 @@ SewerSideviewStage.prototype._buildStage = function (lvl) {
     this._addElevatorShaft(52, 4, 10, 40, { speed: 1.5 });
     this._fillRect(83, 10, 85, 40, SSV_EMPTY); // ensure crate drop shaft cuts cleanly into Tier 2!
     this._addLightBeam(84, 11, 40);
-    // Sunken Acid Pit in west Tier 2 (cols 34..42, 2 tiles below floor!)
-    this._addSunkenAcidPit(34, 42, 40, false, [38]);
+    // Sunken Acid Pit in west Tier 2 (cols 34..42, broad 5-tile middle pier cols 36..40 -> easy 2-tile hops!)
+    this._addSunkenAcidPit(34, 42, 40, false, [[36, 5]]);
     this._addRat(22, 32, 40, 1.55);
     this._addRat(58, 79, 40, 1.65);
     this._addFumeVent(40, 18, 2.6, 20);
     this._addFumeVent(74, 40, 2.9, 110);
-    // Secret Burrow Tunnel on far-left of Tier 2 (cols 8..19) hiding Baby Mole Rat companion!
-    this._carveTunnel(8, 40, 19, 3, true);
-    this._fillRect(19, 38, 20, 40, SSV_DIRT);
-    this._addLightBeam(11, 38, 40);
-    this.babyRescue = { x: 11.5 * SSV_TILE, y: 40.45 * SSV_TILE, rescued: false };
-    this._addCoins(14, 17, 39, 2);
+    // Secret Burrow Tunnel on far-left of Tier 2 (cols 8..19) hiding the Bandit Raccoon with captured Baby Mole Rat!
+    this._carveTunnel(8, 40, 19, 4, true);
+    this._fillRect(19, 37, 20, 40, SSV_DIRT);
+    this._addLightBeam(13, 37, 40);
+    this._addRaccoon(9, 17, 40, 1.25);
+    this._addCoins(10, 16, 39, 3);
 
     // Riddle 1 Target: Pressure Plate at col 89 holds open Counterweight Gate at col 96!
     let gate1 = this._addDoor('gate_plate7', 'IRON', 96, 37, 40);
@@ -526,7 +528,6 @@ SewerSideviewStage.prototype._buildStage = function (lvl) {
     this._addShadowNiche(139, 40);
     this._addSentinel(124, 144, 37, 40, 1.3);
     this._addRat(99, 110, 40, 1.6);
-    this._addRaccoon(99, 110, 40, 1.25); // Bandit Raccoon guarding captured Baby Mole Rat!
     this._addCoins(102, 110, 39, 3);
     this._addCoins(128, 142, 39, 4);
 
@@ -710,6 +711,9 @@ SewerSideviewStage.prototype._buildStage = function (lvl) {
     this.keyObj  = { x: 132 * SSV_TILE, y: 105 * SSV_TILE, collected: false };
     this.exitObj = { x: 207 * SSV_TILE, y: 81.5 * SSV_TILE, w: 38, h: 44 };
 
+  } else if (lvl === 99 && typeof this._buildLevel9b === 'function') {
+    // LEVEL 99: THE DROWNED SHAFT (415 x 195 tiles) — see js/sewer_lv9b.js
+    this._buildLevel9b();
   } else {
     // LEVEL 9: THE DROWNED CATHEDRAL (360 x 195 tiles) — see js/sewer_lv9.js
     this._buildLevel9();
@@ -817,6 +821,7 @@ SewerSideviewStage.prototype.handleJumpPress = function () {
     p.onGround      = false;
     p.standingLift  = null;
     p.standingRaft  = null;
+    p.standingColorRaft = false;
     p.standingCrate = null;
   } else if (p.onWall !== 0 || p.wallCoyote > 0) {
     let wDir       = (p.onWall !== 0) ? p.onWall : p.lastWallDir;
@@ -834,8 +839,8 @@ SewerSideviewStage.prototype.performBurrowDig = function (preferDown) {
   let p = this.p;
   if (p.digCooldown > 0) return;
 
-  // 0. Lv 9 Sluice Levers & Organ Pipes
-  if (this._tryInteractLv9()) {
+  // 0. Lv 9b Color-Raft Valves & Lv 9 Sluice Levers / Organ Pipes
+  if ((typeof this._tryInteractLv9b === 'function' && this._tryInteractLv9b()) || this._tryInteractLv9()) {
     p.digCooldown  = 12;
     p.digAnimTimer = 8;
     return;
@@ -993,7 +998,6 @@ SewerSideviewStage.prototype._damagePlayer = function (respawnOnLedge) {
   } else {
     lives--;
     p.invincibleTimer = 95;
-    this._spawnFx(p.x, p.y, [255, 65, 65], 16, 4.0);
     if (hasJetpack) {
       hasJetpack = false;
       p.jetpackFiring = false;
@@ -1078,9 +1082,10 @@ SewerSideviewStage.prototype.update = function () {
     rf.dy    = rf.y - rf.prevY;
   }
 
-  // Carry player with standing Lift or Buoyant Raft!
+  // Carry player with standing Lift, Buoyant Raft, or Lv 9b Color-Raft!
   if (p.standingLift) p.y += p.standingLift.dy;
   if (p.standingRaft) p.y += p.standingRaft.dy;
+  if (this.colorShaft && typeof this._updateLv9bPrePlayer === 'function') this._updateLv9bPrePlayer();
 
   // ── 2. Blackthorne Shadow-Niche Hide Check ([S / Down] in dark alcove) ─
   if (p.shadowCooldown > 0) p.shadowCooldown--;
@@ -1227,10 +1232,11 @@ SewerSideviewStage.prototype.update = function () {
 
   let prevBot = p.y + hh;
   p.y += p.vy;
-  p.onGround      = false;
-  p.standingLift  = null;
-  p.standingRaft  = null;
-  p.standingCrate = null;
+  p.onGround          = false;
+  p.standingLift      = null;
+  p.standingRaft      = null;
+  p.standingColorRaft = false;
+  p.standingCrate     = null;
 
   let cLeft  = Math.floor((p.x - hw + 2) / ts);
   let cRight = Math.floor((p.x + hw - 2) / ts);
@@ -1262,6 +1268,19 @@ SewerSideviewStage.prototype.update = function () {
           p.stompCombo   = 0;
           break;
         }
+      }
+    }
+    // Check Lv 9b Grand Color-Mixing Raft!
+    if (!p.onGround && this.colorShaft) {
+      let rf = this.colorShaft.raft;
+      let rTopY = rf.y - rf.h / 2;
+      if (p.x + hw > rf.x - rf.w / 2 && p.x - hw < rf.x + rf.w / 2 &&
+          prevBot <= rTopY + 11 + max(0, rf.dy) && p.y + hh >= rTopY) {
+        p.y                 = rTopY - hh;
+        p.vy                = 0;
+        p.onGround          = true;
+        p.standingColorRaft = true;
+        p.stompCombo        = 0;
       }
     }
     // Check Standing on Top of Crates!
@@ -1694,14 +1713,14 @@ SewerSideviewStage.prototype.update = function () {
         gg.state      = 'eaten';
         gg.eatenTimer = 200; // 120 frames (2.0s) dramatic chomp + 80 frames overlay before Level 7 restart
         gg.jawAnim    = 0.85;
-        this._spawnFx(p.x, p.y, [255, 70, 60], 20, 4.5);
         return;
       }
     }
   }
 
-  // Lv 9: Beast chase, Mind Leeches, Jaw Traps, Levers & Organ Pipes
+  // Lv 9 & 9b: Beast chase, Mind Leeches, Jaw Traps, Levers, Organ Pipes & Color-Raft Shaft Plants
   this._updateLv9Extras();
+  if (this.colorShaft && typeof this._updateLv9bPostPlayer === 'function') this._updateLv9bPostPlayer();
   if (this.chaseGator && this.chaseGator.state === 'caught') return;
 
   // ── 8. Fog, Smooth Camera, FX & Game Over ──────────────────────────────
@@ -2322,8 +2341,9 @@ SewerSideviewStage.prototype.show = function () {
     pop();
   }
 
-  // Lv 9 world layer: cocoons, scale mural, organ pipes, levers, jaw traps, leeches
+  // Lv 9 & 9b world layer: cocoons, scale mural, organ pipes, levers, jaw traps, leeches, color-raft shaft & plants
   this._drawLv9World();
+  if (this.colorShaft && typeof this._drawLv9bWorld === 'function') this._drawLv9bWorld();
 
   // Mole Rat drawn BEFORE Searchlight beam (hidden once eaten by Giant Gator or caught by the Beast!)
   let wasEaten = this.giantGators.some(gg => gg.state === 'eaten') ||
@@ -2487,7 +2507,8 @@ SewerSideviewStage.prototype.show = function () {
   let sx = this.p.x - this.camX;
   let sy = this.p.y - this.camY;
   let isCyber = (equippedSkin === 'cyber');
-  let rad = (this.p.hiddenInShadow ? 165 : (isCyber ? 255 : 225)) + sin(frameCount * 0.1) * 6;
+  let inColorShaft = (this.colorShaft && abs(this.p.x - this.colorShaft.cx) < 260);
+  let rad = (this.p.hiddenInShadow ? 165 : (inColorShaft ? 345 : (isCyber ? 255 : 225))) + sin(frameCount * 0.1) * 6;
   let ctx = drawingContext;
   let grad = ctx.createRadialGradient(sx, sy, 22, sx, sy, rad);
   grad.addColorStop(0,   isCyber ? 'rgba(0,245,212,0.05)' : 'rgba(255,245,205,0.03)');
