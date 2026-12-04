@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Super Mole Rat – Levels 7–12 Annotated Blueprint Overview</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b1016;
+      color: #dcebe4;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+    header {
+      background: #121b24;
+      border-bottom: 1px solid #263a47;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    header h1 {
+      font-size: 15px;
+      color: #7df0b8;
+      letter-spacing: 0.4px;
+      margin-right: 8px;
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab-btn {
+      background: #1b2836;
+      color: #b8d2dc;
+      border: 1px solid #30495c;
+      border-radius: 6px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .tab-btn:hover { background: #24374a; color: #fff; }
+    .tab-btn.active {
+      background: #1f5c48;
+      border-color: #6ef0b4;
+      color: #eafff5;
+    }
+    .tab-btn.topdown.active {
+      background: #1f486b;
+      border-color: #6cc9ff;
+    }
+    .controls {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+    }
+    .controls label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      color: #c4dce4;
+      user-select: none;
+    }
+    .zoom-btns { display: inline-flex; gap: 4px; }
+    .zoom-btns button {
+      background: #1e2d3b;
+      color: #d8eef5;
+      border: 1px solid #385164;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .zoom-btns button:hover { background: #2a4054; }
+
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+    .canvas-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: #070b10;
+      cursor: grab;
+    }
+    .canvas-wrap:active { cursor: grabbing; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(10, 18, 26, 0.94);
+      border: 1px solid #4ba892;
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 11.5px;
+      color: #e4f7ef;
+      display: none;
+      max-width: 260px;
+      line-height: 1.4;
+      z-index: 10;
+    }
+
+    aside {
+      width: 300px;
+      background: #101822;
+      border-left: 1px solid #243644;
+      padding: 14px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    aside h2 {
+      font-size: 14px;
+      color: #7df0b8;
+      margin-bottom: 6px;
+    }
+    aside h3 {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #8ab4c4;
+      margin: 14px 0 6px;
+      border-bottom: 1px solid #20313f;
+      padding-bottom: 3px;
+    }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .stat-card {
+      background: #16222f;
+      border: 1px solid #253848;
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .stat-card .k { font-size: 10px; color: #87a7b5; }
+    .stat-card .v { font-size: 14px; font-weight: 700; color: #e8f8f2; }
+    .legend {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px 8px;
+      font-size: 11px;
+    }
+    .leg-item { display: flex; align-items: center; gap: 6px; }
+    .swatch {
+      width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.25);
+    }
+    .riddle-list { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+    .riddle-list li {
+      background: #15212d;
+      border-left: 3px solid #5ee2a8;
+      padding: 6px 8px;
+      border-radius: 0 5px 5px 0;
+      font-size: 11.5px;
+    }
+    .riddle-list li strong { color: #ffdf70; display: block; margin-bottom: 2px; }
+    .hint-bar {
+      position: absolute;
+      bottom: 10px; left: 12px;
+      background: rgba(10, 16, 24, 0.85);
+      border: 1px solid #284050;
+      border-radius: 5px;
+      padding: 4px 10px;
+      font-size: 11px;
+      color: #9dc2cf;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🗺️ SUPER MOLE RAT · LEVEL BLUEPRINT VIEWER</h1>
+    <div class="tabs" id="tabs">
+      <button class="tab-btn active" data-lv="7">Lv 7 · Drains</button>
+      <button class="tab-btn" data-lv="8">Lv 8 · Cisterns</button>
+      <button class="tab-btn" data-lv="9">Lv 9 · Deep Sump</button>
+      <button class="tab-btn topdown" data-lv="10">Lv 10 · Catacombs</button>
+      <button class="tab-btn topdown" data-lv="11">Lv 11 · Cistern Maze</button>
+      <button class="tab-btn topdown" data-lv="12">Lv 12 · Gator Nest</button>
+    </div>
+    <div class="controls">
+      <label><input type="checkbox" id="chk-riddles" checked> Riddles & Links</label>
+      <label><input type="checkbox" id="chk-lifts" checked> Lifts & Rafts</label>
+      <label><input type="checkbox" id="chk-enemies" checked> Enemies & Traps</label>
+      <label><input type="checkbox" id="chk-pickups" checked> Pickups & Coins</label>
+      <label><input type="checkbox" id="chk-labels" checked> Callout Labels</label>
+      <div class="zoom-btns">
+        <button id="btn-fit" title="Fit whole level">Fit</button>
+        <button id="btn-zin">+</button>
+        <button id="btn-zout">−</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div class="canvas-wrap" id="wrap">
+      <canvas id="map"></canvas>
+      <div class="tooltip" id="tip"></div>
+      <div class="hint-bar">Scroll to Zoom · Drag to Pan · Hover any tile/object to inspect coordinates &amp; details</div>
+    </div>
+    <aside id="sidebar"></aside>
+  </div>
+
+  <!-- Minimal p5 math shims so we instantiate the REAL game level classes directly! -->
+  <script>
+    window.PI = Math.PI;
+    window.TWO_PI = Math.PI * 2;
+    window.HALF_PI = Math.PI / 2;
+    window.width = 1066;
+    window.height = 600;
+    window.frameCount = 0;
+    window.max = Math.max;
+    window.min = Math.min;
+    window.abs = Math.abs;
+    window.sin = Math.sin;
+    window.cos = Math.cos;
+    window.atan2 = Math.atan2;
+    window.floor = Math.floor;
+    window.ceil = Math.ceil;
+    window.int = n => Math.floor(n);
+    window.constrain = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    window.lerp = (a, b, t) => a + (b - a) * t;
+    window.dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+    window.random = function (a, b) {
+      if (a === undefined) return Math.random();
+      if (b === undefined) return Math.random() * a;
+      return a + Math.random() * (b - a);
+    };
+  </script>
+  <script src="js/config.js"></script>
+  <script src="js/level_gen.js"></script>
+  <script src="js/sewer_sideview.js"></script>
+  <script src="js/sewer_lv9.js"></script>
+  <script src="js/sewer_topdown.js"></script>
+
+  <script>
+    const canvas  = document.getElementById('map');
+    const ctx     = canvas.getContext('2d');
+    const wrap    = document.getElementById('wrap');
+    const tip     = document.getElementById('tip');
+    const sidebar = document.getElementById('sidebar');
+
+    let currentLv = 7;
+    let stage     = null;
+    let isTopDown = false;
+    let zoom      = 1;
+    let panX      = 0;
+    let panY      = 0;
+    let dragging  = false;
+    let dragSX = 0, dragSY = 0, panSX = 0, panSY = 0;
+
+    const opts = {
+      riddles: true,
+      lifts:   true,
+      enemies: true,
+      pickups: true,
+      labels:  true
+    };
+
+    const LEVEL_NOTES = {
+      7: [
+        ['1. Counterweight Ballast Crate', 'Ride Lift 1 up to Loft (row 10), push Iron Crate off drop shaft (cols 83–85) onto Tier 2, then push onto Pressure Plate (col 89) to open Iron Gate (col 96).'],
+        ['2. Blackthorne Shadow Gallery', 'Sprint between 3 dark [S] Shadow Alcoves (cols 86, 106, 126) while evading the red Searchlight Sentinel to flip Crimson Sluice (col 54), powering Lift 3.'],
+        ['3. Echoing Moss-Chime Vault', 'Turn the 3 Yellow Chime Valves in ascending wall-mark order (I @ col 100 → II @ col 72 → III @ col 86) to unlock the Key Vault, then ride Lift 4 up to Exit.']
+      ],
+      8: [
+        ['1. Dual Ordered Flood Valves (I/II → II/II)', 'Dig through cracked mortar (col 70, Tier 1) to open Valve I/II (col 90), then open Valve II/II on Tier 2 west (col 26) to flood the stepped cistern!'],
+        ['2. Stepped Cistern & Buoyant Timber Raft', 'Stairs lead down to the lowered dry basin (row 54) so you can walk back up if dry. Once flooded to row 48, hop across the floating Raft onto the elevated East Aqueduct (row 46)!'],
+        ['3. Counterweight, Shadow Gallery & Gator Grotto', 'Dig & drag the brown crate onto the Plate (col 128), cross the Shadow Alcoves to flip the Master Lock (col 40), and cross the broad-pier Gator Grotto for the Key.']
+      ],
+      9: [
+        ['1. Riddle I — The Three Sleepers (3×3 Levers)', 'Observe the 3 hanging silk cocoons in Tier 1\'s Vault of the Three Sleepers (HIGH / LOW / MID), then set the 3 three-position sluice levers on Tier 2 (cols 174, 181, 188) to UP / DOWN / MID to open Sluice Gate 9!'],
+        ['2. The Beast Gallery — Caged Alligator Chase', 'Open the Crimson Cage Barrier (col 49) and sprint right across 6 small acid pits while hunted! Hide in the dark [S] Alcove (col 150) right before the wide 10-tile acid pit so the Beast charges in and gets stuck — then walk safely across its scaly back! (-1 heart & reset at cage if caught.)'],
+        ['3. Riddle II — Tonleiter Organ Pipe Choir', 'Strike the 5 organ pipes (cols 176–208) in ascending musical scale order from deepest/longest to highest/shortest (DO → RE → MI → FA → SOL) to raise the Choir Gate!'],
+        ['4. Baby Mole Rat & Limbo Hazards', 'Dig through Tier 2\'s west dirt mound (cols 30–41) to free the Baby Mole Rat companion. Watch out for ceiling Mind Leeches (reversed controls; cured in light shafts!) and rusty Jaw Traps!']
+      ],
+      10: [
+        ['Catacombs Entry (23×17)', '2 patrolling Alligators, Mole-Sized Grates (teal bars) that only the Mole Rat can squeeze through, and Stunning Spark pickups [SPACE].']
+      ],
+      11: [
+        ['Cistern Maze (27×21)', '3 Alligators, pressurized Flush Valves (cyan circles) that blast & stun gators, Sticky Sludge puddles (Jetpack Hover-Dash shortcut), and 2 Rampage Pills in dead-ends!']
+      ],
+      12: [
+        ['Gator Nest Escape (31×23)', '5 faster-recovering Alligators, full mix of Mole Grates, Flush Valves, Stunning Sparks, and 3 Rampage Pills guarding the Key & Surface Escape Hatch.']
+      ]
+    };
+
+    function loadLevelPreview(lv) {
+      currentLv = lv;
+      level = lv;
+      testMode = false;
+      isTopDown = (lv >= 10);
+      stage = isTopDown ? new SewerTopdownStage(lv) : new SewerSideviewStage(lv);
+      fitToView();
+      renderSidebar();
+      render();
+    }
+
+    function fitToView() {
+      const rect = wrap.getBoundingClientRect();
+      canvas.width  = Math.max(300, Math.floor(rect.width));
+      canvas.height = Math.max(300, Math.floor(rect.height));
+      const pad = 34;
+      zoom = Math.min((canvas.width - pad * 2) / stage.worldW, (canvas.height - pad * 2) / stage.worldH);
+      panX = (canvas.width  - stage.worldW * zoom) / 2;
+      panY = (canvas.height - stage.worldH * zoom) / 2;
+    }
+
+    function drawPill(wx, wy, text, bg, fg, border) {
+      if (!opts.labels) return;
+      const sx = panX + wx * zoom;
+      const sy = panY + wy * zoom;
+      ctx.save();
+      ctx.font = 'bold 10px monospace';
+      const tw = ctx.measureText(text).width + 10;
+      const th = 16;
+      ctx.fillStyle = bg || 'rgba(10,16,24,0.88)';
+      ctx.strokeStyle = border || fg || '#fff';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(sx - tw / 2, sy - th / 2, tw, th, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = fg || '#fff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, sx, sy + 0.5);
+      ctx.restore();
+    }
+
+    function drawDashedLink(x1, y1, x2, y2, color) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(panX + x1 * zoom, panY + y1 * zoom);
+      ctx.lineTo(panX + x2 * zoom, panY + y2 * zoom);
+      ctx.stroke();
+      // Arrowhead at target
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const ax = panX + x2 * zoom, ay = panY + y2 * zoom;
+      ctx.setLineDash([]);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - Math.cos(ang - 0.4) * 9, ay - Math.sin(ang - 0.4) * 9);
+      ctx.lineTo(ax - Math.cos(ang + 0.4) * 9, ay - Math.sin(ang + 0.4) * 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.fillStyle = '#070b10';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (!stage) return;
+
+      const ts = stage.tileSize;
+      ctx.save();
+      ctx.translate(panX, panY);
+      ctx.scale(zoom, zoom);
+
+      // 1. Tile Grid (Unfogged full blueprint)
+      for (let r = 0; r < stage.rows; r++) {
+        for (let c = 0; c < stage.cols; c++) {
+          const t = stage.grid[r][c];
+          if (isTopDown) {
+            if      (t === STD_WALL)   ctx.fillStyle = '#1d2a38';
+            else if (t === STD_FLOOR)  ctx.fillStyle = '#334a58';
+            else if (t === STD_GRATE)  ctx.fillStyle = '#38d9b8';
+            else if (t === STD_SLUDGE) ctx.fillStyle = '#47b84e';
+          } else {
+            if      (t === SSV_BRICK)  ctx.fillStyle = '#182228';
+            else if (t === SSV_PIPE)   ctx.fillStyle = '#385160';
+            else if (t === SSV_EMPTY)  ctx.fillStyle = '#293a3e';
+            else if (t === SSV_DIRT)   ctx.fillStyle = '#b57b42';
+            else if (t === SSV_ACID)   ctx.fillStyle = '#35db54';
+            else if (t === SSV_ONEWAY) ctx.fillStyle = '#6ec2d4';
+          }
+          ctx.fillRect(c * ts, r * ts, ts + 0.5, ts + 0.5);
+        }
+      }
+
+      if (!isTopDown) {
+        // 2. Side-View: Floodable Cisterns, Tidal Surges, Lifts & Rafts
+        for (let pool of stage.waterPools) {
+          ctx.fillStyle = 'rgba(45, 145, 225, 0.30)';
+          ctx.fillRect(pool.x1, pool.highY, pool.w, pool.bottomY - pool.highY);
+          ctx.strokeStyle = '#58c4ff';
+          ctx.lineWidth = 2 / zoom;
+          ctx.strokeRect(pool.x1, pool.highY, pool.w, pool.bottomY - pool.highY);
+        }
+
+        if (opts.enemies) {
+          for (let z of stage.surgeZones) {
+            const topY = z.baseRow * ts - z.maxRisePx;
+            const botY = (z.baseRow + 2) * ts;
+            ctx.fillStyle = 'rgba(70, 245, 95, 0.28)';
+            ctx.fillRect(z.c1 * ts, topY, (z.c2 - z.c1 + 1) * ts, botY - topY);
+          }
+        }
+
+        if (opts.lifts) {
+          for (let lf of stage.lifts) {
+            // Full travel track
+            ctx.strokeStyle = lf.powered ? '#7af5c4' : '#ff6b6b';
+            ctx.lineWidth = 2.5 / zoom;
+            ctx.beginPath();
+            ctx.moveTo(lf.x, lf.minY);
+            ctx.lineTo(lf.x, lf.maxY);
+            ctx.stroke();
+            // Top & bottom platform indicators
+            ctx.fillStyle = lf.powered ? '#86ffce' : '#ff8080';
+            ctx.fillRect(lf.x - lf.w / 2, lf.minY - 5, lf.w, 10);
+            ctx.fillRect(lf.x - lf.w / 2, lf.maxY - 5, lf.w, 10);
+          }
+          for (let rf of stage.rafts) {
+            ctx.fillStyle = '#d48c46';
+            ctx.fillRect(rf.x - rf.w / 2, rf.pool.lowY - 6, rf.w, 10);
+            ctx.strokeStyle = '#64d2ff';
+            ctx.lineWidth = 2 / zoom;
+            ctx.beginPath();
+            ctx.moveTo(rf.x, rf.pool.lowY);
+            ctx.lineTo(rf.x, rf.pool.highY);
+            ctx.stroke();
+          }
+        }
+
+        if (opts.riddles) {
+          for (let d of stage.doors) {
+            const vc = SSV_VALVE_COLORS[d.color] || SSV_VALVE_COLORS.IRON;
+            ctx.fillStyle = `rgb(${vc.fill.join(',')})`;
+            ctx.fillRect(d.col * ts, d.rTop * ts, ts, (d.rBot - d.rTop + 1) * ts);
+          }
+          for (let pl of stage.plates) {
+            ctx.fillStyle = '#ffb84d';
+            ctx.fillRect(pl.x - 16, pl.y - 8, 32, 8);
+          }
+          for (let cr of stage.crates) {
+            ctx.fillStyle = '#b87333';
+            ctx.strokeStyle = '#4a2810';
+            ctx.lineWidth = 2 / zoom;
+            ctx.fillRect(cr.x - cr.w / 2, cr.y - cr.h / 2, cr.w, cr.h);
+            ctx.strokeRect(cr.x - cr.w / 2, cr.y - cr.h / 2, cr.w, cr.h);
+          }
+          for (let v of stage.valves) {
+            const vc = SSV_VALVE_COLORS[v.color] || SSV_VALVE_COLORS.RED;
+            const col = `rgb(${vc.glow.join(',')})`;
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.arc(v.x, v.y, 13, 0, TWO_PI);
+            ctx.fill();
+          }
+          // Lv 9: Cocoons, 3-Position Levers & Tonleiter Organ Pipes
+          for (let co of (stage.cocoons || [])) {
+            ctx.strokeStyle = '#d8e0d8';
+            ctx.lineWidth = 2 / zoom;
+            ctx.beginPath();
+            ctx.moveTo(co.x, co.anchorY);
+            ctx.lineTo(co.x, co.anchorY + co.len);
+            ctx.stroke();
+            ctx.fillStyle = '#e5dcc5';
+            ctx.beginPath();
+            ctx.ellipse(co.x, co.anchorY + co.len + 10, 9, 15, 0, 0, TWO_PI);
+            ctx.fill();
+          }
+          for (let lv of (stage.levers || [])) {
+            ctx.fillStyle = '#9ad6e8';
+            ctx.fillRect(lv.x - 8, lv.floorY - 52, 16, 52);
+          }
+          for (let op of (stage.organPipes || [])) {
+            ctx.fillStyle = '#ffd978';
+            ctx.fillRect(op.x - 8, op.floorY - op.h, 16, op.h);
+          }
+        }
+
+        if (opts.enemies) {
+          for (let n of stage.niches) {
+            ctx.fillStyle = '#05070a';
+            ctx.strokeStyle = '#6fe3c8';
+            ctx.lineWidth = 2 / zoom;
+            ctx.fillRect(n.x - 14, n.y - 40, 28, 40);
+            ctx.strokeRect(n.x - 14, n.y - 40, 28, 40);
+          }
+          for (let sn of stage.sentinels) {
+            ctx.fillStyle = 'rgba(255, 65, 55, 0.25)';
+            ctx.fillRect(sn.minX, sn.y, sn.maxX - sn.minX, sn.floorY - sn.y);
+            ctx.strokeStyle = '#ff5247';
+            ctx.lineWidth = 2 / zoom;
+            ctx.strokeRect(sn.minX, sn.y, sn.maxX - sn.minX, sn.floorY - sn.y);
+          }
+          for (let r of stage.rats) {
+            ctx.strokeStyle = '#ff9d5c';
+            ctx.lineWidth = 3 / zoom;
+            ctx.beginPath();
+            ctx.moveTo(r.minX, r.y);
+            ctx.lineTo(r.maxX, r.y);
+            ctx.stroke();
+            ctx.fillStyle = '#ff7b3b';
+            ctx.beginPath();
+            ctx.arc(r.x, r.y, 10, 0, TWO_PI);
+            ctx.fill();
+          }
+          for (let s of stage.spiders) {
+            ctx.strokeStyle = '#d8b4ff';
+            ctx.lineWidth = 2.5 / zoom;
+            ctx.beginPath();
+            ctx.moveTo(s.x, s.anchorY);
+            ctx.lineTo(s.x, s.anchorY + s.maxThread);
+            ctx.stroke();
+            ctx.fillStyle = '#c06eff';
+            ctx.beginPath();
+            ctx.arc(s.x, s.anchorY + s.maxThread * 0.5, 9, 0, TWO_PI);
+            ctx.fill();
+          }
+          for (let g of stage.gators) {
+            ctx.fillStyle = '#a8ff4d';
+            ctx.fillRect(g.minX, g.baseY - 8, g.maxX - g.minX, 16);
+          }
+          for (let gg of (stage.giantGators || [])) {
+            ctx.fillStyle = 'rgba(255, 65, 55, 0.22)';
+            ctx.fillRect(gg.baseX, gg.y - 26, gg.dir * gg.wakeDist, 52);
+            ctx.fillStyle = '#45b854';
+            ctx.fillRect(gg.baseX - 24, gg.y - 20, 64, 38);
+          }
+          if (stage.chaseGator) {
+            const cg = stage.chaseGator;
+            ctx.fillStyle = 'rgba(255, 90, 50, 0.16)';
+            ctx.fillRect(cg.cageX, cg.floorY - 56, cg.pitC1 * ts - cg.cageX, 56);
+            ctx.fillStyle = '#50d864';
+            ctx.fillRect(cg.cageX - 36, cg.y - 20, 84, 42);
+          }
+          for (let lc of (stage.leeches || [])) {
+            ctx.strokeStyle = '#c978ff';
+            ctx.lineWidth = 2.5 / zoom;
+            ctx.beginPath();
+            ctx.moveTo(lc.minX, lc.ceilY + 6);
+            ctx.lineTo(lc.maxX, lc.ceilY + 6);
+            ctx.stroke();
+            ctx.fillStyle = '#d48cff';
+            ctx.beginPath();
+            ctx.arc(lc.x, lc.ceilY + 6, 9, 0, TWO_PI);
+            ctx.fill();
+          }
+          for (let jt of (stage.jawTraps || [])) {
+            ctx.fillStyle = '#d8dee4';
+            ctx.fillRect(jt.x - 11, jt.y - 7, 22, 7);
+          }
+          for (let fv of (stage.fumeVents || [])) {
+            ctx.fillStyle = 'rgba(72, 240, 96, 0.35)';
+            ctx.fillRect(fv.x - 10, fv.floorY - fv.heightPx, 20, fv.heightPx);
+            ctx.fillStyle = '#55ff6a';
+            ctx.fillRect(fv.x - 12, fv.floorY - 6, 24, 6);
+          }
+          for (let rc of (stage.raccoons || [])) {
+            ctx.strokeStyle = '#c8d4e0';
+            ctx.lineWidth = 3 / zoom;
+            ctx.beginPath();
+            ctx.moveTo(rc.minX, rc.y);
+            ctx.lineTo(rc.maxX, rc.y);
+            ctx.stroke();
+            ctx.fillStyle = '#b4c2d0';
+            ctx.beginPath();
+            ctx.arc(rc.x, rc.y, 13, 0, TWO_PI);
+            ctx.fill();
+          }
+        }
+      } else {
+        // Top-Down Maze Overlays
+        if (opts.riddles) {
+          for (let v of stage.flushValves) {
+            ctx.fillStyle = '#40c4ff';
+            ctx.beginPath();
+            ctx.arc(v.x, v.y, 12, 0, TWO_PI);
+            ctx.fill();
+          }
+        }
+        if (opts.enemies) {
+          for (let g of stage.gators) {
+            ctx.fillStyle = '#ff5252';
+            ctx.beginPath();
+            ctx.arc(g.x, g.y, 14, 0, TWO_PI);
+            ctx.fill();
+          }
+        }
+        if (opts.pickups) {
+          for (let s of stage.sparks) {
+            ctx.fillStyle = '#6cf0ff';
+            ctx.beginPath(); ctx.arc(s.x, s.y, 10, 0, TWO_PI); ctx.fill();
+          }
+          for (let rp of stage.rampages) {
+            ctx.fillStyle = '#ff44aa';
+            ctx.beginPath(); ctx.arc(rp.x, rp.y, 12, 0, TWO_PI); ctx.fill();
+          }
+        }
+      }
+
+      // Coins, Spawn, Key, Exit
+      if (opts.pickups) {
+        ctx.fillStyle = '#ffd73b';
+        for (let c of stage.coins) {
+          ctx.beginPath(); ctx.arc(c.x, c.y, isTopDown ? 6 : 8, 0, TWO_PI); ctx.fill();
+        }
+        // Spawn
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(stage.p.x, stage.p.y, 14, 0, TWO_PI); ctx.fill();
+        // Key
+        if (stage.keyObj) {
+          ctx.fillStyle = '#ffe03b';
+          ctx.beginPath(); ctx.arc(stage.keyObj.x, stage.keyObj.y, 16, 0, TWO_PI); ctx.fill();
+        }
+        // Exit
+        if (stage.exitObj) {
+          ctx.fillStyle = '#4eff8a';
+          ctx.beginPath(); ctx.arc(stage.exitObj.x, stage.exitObj.y, 18, 0, TWO_PI); ctx.fill();
+        }
+      }
+
+      ctx.restore();
+
+      // ── Screen-Space Riddle Connection Arrows & Crisp Callout Pills ──────
+      if (!isTopDown && opts.riddles) {
+        for (let pl of stage.plates) {
+          if (pl.targetDoor) {
+            let dx = (pl.targetDoor.col + 0.5) * ts;
+            let dy = ((pl.targetDoor.rTop + pl.targetDoor.rBot) * 0.5 + 0.5) * ts;
+            drawDashedLink(pl.x, pl.y, dx, dy, '#ffb84d');
+          }
+        }
+        for (let v of stage.valves) {
+          const vc = SSV_VALVE_COLORS[v.color] || SSV_VALVE_COLORS.RED;
+          const col = `rgb(${vc.glow.join(',')})`;
+          if (v.doorRef) {
+            let dx = (v.doorRef.col + 0.5) * ts;
+            let dy = ((v.doorRef.rTop + v.doorRef.rBot) * 0.5 + 0.5) * ts;
+            drawDashedLink(v.x, v.y, dx, dy, col);
+          }
+          if (v.liftRef) drawDashedLink(v.x, v.y, v.liftRef.x, v.liftRef.minY, col);
+          if (v.poolRef) drawDashedLink(v.x, v.y, v.poolRef.x1 + v.poolRef.w / 2, v.poolRef.highY, col);
+          if (v.cageRef) drawDashedLink(v.x, v.y, (v.cageRef.door.col + 0.5) * ts, v.y, col);
+        }
+        if (stage.leverPuzzle && stage.leverPuzzle.door) {
+          let midLv = stage.leverPuzzle.levers[1];
+          let d = stage.leverPuzzle.door;
+          drawDashedLink(midLv.x, midLv.floorY - 30, (d.col + 0.5) * ts, ((d.rTop + d.rBot) * 0.5 + 0.5) * ts, '#9ad6e8');
+        }
+        if (stage.organPipes && stage.organPipes.length && stage.choirDoor) {
+          let midOp = stage.organPipes[2];
+          let d = stage.choirDoor;
+          drawDashedLink(midOp.x, midOp.floorY - 70, (d.col + 0.5) * ts, ((d.rTop + d.rBot) * 0.5 + 0.5) * ts, '#ffd978');
+        }
+      }
+
+      if (opts.pickups) {
+        drawPill(stage.p.x, stage.p.y - 26, 'SPAWN', '#1b2b22', '#ffffff', '#6ef0b4');
+        if (stage.keyObj)  drawPill(stage.keyObj.x, stage.keyObj.y - 26, 'KEY', '#33280a', '#ffe047', '#ffe047');
+        if (stage.exitObj) drawPill(stage.exitObj.x, stage.exitObj.y - 28, 'EXIT HATCH', '#0e331e', '#6eff9c', '#6eff9c');
+        if (stage.babyRescue) drawPill(stage.babyRescue.x, stage.babyRescue.y - 24, 'BABY MOLE RAT', '#38162a', '#ffb8d8', '#ff7eb6');
+        if (stage.heartPickups) {
+          for (let hp of stage.heartPickups) drawPill(hp.x, hp.y - 20, 'EXTRA HEART', '#3b101c', '#ff94b2', '#ff4d7a');
+        }
+      }
+
+      if (!isTopDown) {
+        if (opts.riddles) {
+          for (let cr of stage.crates) drawPill(cr.x, cr.y - 22, 'CRATE', '#1f2833', '#e2eff8', '#9eb8cc');
+          for (let pl of stage.plates) drawPill(pl.x, pl.y + 18, 'PLATE', '#33240f', '#ffca6b', '#ffb84d');
+          for (let v of stage.valves) {
+            const lbl = v.pictogram ? ('CHIME: ' + v.pictogram.toUpperCase())
+                      : (v.cageRef ? 'CAGE RELEASE'
+                      : (v.floodOrder ? ('FLOOD ' + (v.floodOrder === 1 ? 'I/II' : 'II/II'))
+                      : (v.chimeOrder ? ('CHIME ' + ['I','II','III'][v.chimeOrder - 1])
+                      : (v.poolRef ? (v.poolTarget ? 'FLOOD VALVE' : 'DRAIN VALVE') : (v.color + ' VALVE')))));
+            drawPill(v.x, v.y - 22, lbl, '#1b1a2e', '#fff', '#ffd86b');
+          }
+          if (stage.cocoons && stage.cocoons.length) {
+            drawPill(stage.cocoons[1].x, stage.cocoons[1].anchorY - 12, 'HINT: 3 SLEEPERS (HIGH·LOW·MID)', '#1e282c', '#e6f2ec', '#9ad6e8');
+          }
+          if (stage.levers && stage.levers.length) {
+            drawPill(stage.levers[1].x, stage.levers[1].floorY - 68, '3 LEVERS (UP·DOWN·MID)', '#162834', '#aee8ff', '#6cc8ea');
+          }
+          if (stage.organPipes && stage.organPipes.length) {
+            drawPill(stage.organPipes[2].x, stage.organPipes[2].floorY - 198, 'TONLEITER ORGAN PIPES (DO→SOL)', '#302610', '#ffe28a', '#ffd058');
+          }
+        }
+        if (opts.lifts) {
+          stage.lifts.forEach((lf, i) => {
+            drawPill(lf.x, (lf.minY + lf.maxY) / 2, 'LIFT ' + (i + 1) + (lf.powered ? '' : ' (LOCKED)'),
+              '#102624', lf.powered ? '#7effcc' : '#ff9494', lf.powered ? '#5ae0ae' : '#ff6b6b');
+          });
+          for (let rf of stage.rafts) {
+            drawPill(rf.x, (rf.pool.lowY + rf.pool.highY) / 2, 'BUOYANT RAFT', '#102438', '#80d8ff', '#58c4ff');
+          }
+        }
+        if (opts.enemies) {
+          for (let sn of stage.sentinels) {
+            drawPill((sn.minX + sn.maxX) / 2, sn.y - 16, 'SENTINEL + [S] ALCOVES', '#381214', '#ff8c85', '#ff5247');
+          }
+          for (let s of stage.spiders) {
+            drawPill(s.x, s.anchorY - 14, 'SPIDER', '#2b1438', '#e5b8ff', '#c06eff');
+          }
+          for (let g of stage.gators) {
+            drawPill((g.minX + g.maxX) / 2, g.baseY + 24, 'GATOR PIT', '#183316', '#b8ff6b', '#7ce038');
+          }
+          for (let gg of (stage.giantGators || [])) {
+            drawPill(gg.baseX + 20, gg.y - 34, 'GIANT SLEEPING GATOR', '#3a1014', '#ff9080', '#ff5247');
+          }
+          if (stage.chaseGator) {
+            const cg = stage.chaseGator;
+            drawPill(cg.cageX, cg.floorY - 66, 'CAGED CHASE GATOR', '#3a1410', '#ff9e7a', '#ff5a36');
+            drawPill(cg.hideX, cg.floorY - 62, 'HIDE [S] HERE!', '#102c28', '#8effdf', '#42e0b8');
+            drawPill(cg.pitCX, cg.floorY + 32, 'BEAST BRIDGE PIT', '#163318', '#b5ff78', '#6ee040');
+          }
+          for (let lc of (stage.leeches || [])) {
+            drawPill(lc.x, lc.ceilY - 12, 'MIND LEECH', '#2c1238', '#e8a8ff', '#c668ff');
+          }
+          for (let fv of (stage.fumeVents || [])) {
+            drawPill(fv.x, fv.floorY - fv.heightPx - 12, 'TOXIC FUME', '#103018', '#8eff9a', '#44e058');
+          }
+          for (let rc of (stage.raccoons || [])) {
+            drawPill(rc.x, rc.y - 24, 'RACCOON (2 HITS) + BABY', '#281e30', '#ffc4e0', '#b8c6d8');
+          }
+          for (let z of stage.surgeZones) {
+            drawPill(((z.c1 + z.c2) / 2) * ts, z.baseRow * ts - z.maxRisePx - 14, 'TIDAL ACID SURGE', '#143318', '#78ff8c', '#45e060');
+          }
+        }
+      } else {
+        if (opts.enemies) {
+          stage.gators.forEach((g, i) => drawPill(g.x, g.y - 20, 'GATOR ' + (i + 1), '#381214', '#ff8a8a', '#ff5252'));
+        }
+        if (opts.pickups) {
+          stage.rampages.forEach(rp => drawPill(rp.x, rp.y - 18, 'RAMPAGE', '#38102c', '#ff85c8', '#ff44aa'));
+        }
+      }
+    }
+
+    function renderSidebar() {
+      const meta = SEWER_LEVEL_META[currentLv] || { name: 'Level ' + currentLv, act: '' };
+      let stats = [];
+      if (!isTopDown) {
+        stats = [
+          ['World Size', `${stage.worldW}×${stage.worldH}`],
+          ['Grid (24px)', `${stage.cols}×${stage.rows}`],
+          ['Elevators', stage.lifts.length],
+          ['Crates / Plates', `${stage.crates.length} / ${stage.plates.length}`],
+          ['Valves / Gates', `${stage.valves.length} / ${stage.doors.length}`],
+          ['Sentinels / Niches', `${stage.sentinels.length} / ${stage.niches.length}`],
+          ['Rats / Gators', `${stage.rats.length} / ${stage.gators.length}`],
+          ['Coins', stage.coins.length]
+        ];
+      } else {
+        let grates = 0, sludge = 0;
+        for (let r = 0; r < stage.rows; r++)
+          for (let c = 0; c < stage.cols; c++) {
+            if (stage.grid[r][c] === STD_GRATE) grates++;
+            if (stage.grid[r][c] === STD_SLUDGE) sludge++;
+          }
+        stats = [
+          ['Maze Grid (44px)', `${stage.cols}×${stage.rows}`],
+          ['Alligators', stage.gators.length],
+          ['Mole Grates', grates],
+          ['Flush Valves', stage.flushValves.length],
+          ['Sparks / Rampage', `${stage.sparks.length} / ${stage.rampages.length}`],
+          ['Sludge / Coins', `${sludge} / ${stage.coins.length}`]
+        ];
+      }
+
+      const legend = !isTopDown ? [
+        ['#385160', 'Pipe / Wall'], ['#b57b42', 'Diggable Dirt'],
+        ['#35db54', 'Sunken Acid'], ['#6ec2d4', 'One-Way Grate'],
+        ['#7af5c4', 'Chain Elevator'], ['#58c4ff', 'Flood Cistern'],
+        ['#c8d6e0', 'Push/Pull Crate'], ['#ffb84d', 'Pressure Plate'],
+        ['#ff5247', 'Sentinel Sweep'], ['#05070a', 'Shadow Alcove [S]']
+      ] : [
+        ['#1d2a38', 'Maze Wall'], ['#334a58', 'Corridor'],
+        ['#38d9b8', 'Mole Grate'], ['#47b84e', 'Sludge Puddle'],
+        ['#40c4ff', 'Flush Valve'], ['#6cf0ff', 'Spark Pickup'],
+        ['#ff44aa', 'Rampage Pill'], ['#ff5252', 'Alligator Spawn']
+      ];
+
+      const notes = LEVEL_NOTES[currentLv] || [];
+      sidebar.innerHTML = `
+        <h2>Level ${currentLv} · ${meta.name}</h2>
+        <div class="stat-grid">
+          ${stats.map(([k, v]) => `<div class="stat-card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('')}
+        </div>
+        <h3>Legend</h3>
+        <div class="legend">
+          ${legend.map(([c, l]) => `<div class="leg-item"><span class="swatch" style="background:${c}"></span>${l}</div>`).join('')}
+        </div>
+        <h3>Riddles &amp; Layout Flow</h3>
+        <ul class="riddle-list">
+          ${notes.map(([t, d]) => `<li><strong>${t}</strong>${d}</li>`).join('')}
+        </ul>
+      `;
+    }
+
+    // ── UI Interactions (Tabs, Layer Toggles, Zoom, Pan, Hover Inspector) ──
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadLevelPreview(parseInt(btn.dataset.lv, 10));
+      });
+    });
+
+    ['riddles', 'lifts', 'enemies', 'pickups', 'labels'].forEach(key => {
+      document.getElementById('chk-' + key).addEventListener('change', e => {
+        opts[key] = e.target.checked;
+        render();
+      });
+    });
+
+    document.getElementById('btn-fit').addEventListener('click', () => { fitToView(); render(); });
+    document.getElementById('btn-zin').addEventListener('click', () => { zoomAt(canvas.width / 2, canvas.height / 2, 1.28); });
+    document.getElementById('btn-zout').addEventListener('click', () => { zoomAt(canvas.width / 2, canvas.height / 2, 1 / 1.28); });
+
+    function zoomAt(mx, my, factor) {
+      const wx = (mx - panX) / zoom;
+      const wy = (my - panY) / zoom;
+      zoom = Math.max(0.08, Math.min(3.5, zoom * factor));
+      panX = mx - wx * zoom;
+      panY = my - wy * zoom;
+      render();
+    }
+
+    wrap.addEventListener('wheel', e => {
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      zoomAt(e.clientX - rect.left, e.clientY - rect.top, e.deltaY < 0 ? 1.15 : 1 / 1.15);
+    }, { passive: false });
+
+    wrap.addEventListener('mousedown', e => {
+      dragging = true;
+      dragSX = e.clientX; dragSY = e.clientY;
+      panSX = panX; panSY = panY;
+    });
+    window.addEventListener('mouseup', () => dragging = false);
+    window.addEventListener('mousemove', e => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      if (dragging) {
+        panX = panSX + (e.clientX - dragSX);
+        panY = panSY + (e.clientY - dragSY);
+        render();
+        return;
+      }
+      if (!stage || mx < 0 || my < 0 || mx > canvas.width || my > canvas.height) {
+        tip.style.display = 'none';
+        return;
+      }
+      const wx = (mx - panX) / zoom;
+      const wy = (my - panY) / zoom;
+      const c  = Math.floor(wx / stage.tileSize);
+      const r  = Math.floor(wy / stage.tileSize);
+      if (c < 0 || c >= stage.cols || r < 0 || r >= stage.rows) {
+        tip.style.display = 'none';
+        return;
+      }
+      const t = stage.grid[r][c];
+      const tName = isTopDown
+        ? (['Corridor', 'Wall', 'Mole Grate', 'Sludge'][t] || t)
+        : (['Air/Tunnel', 'Brick', 'Pipe', 'Cracked Dirt (Dig)', 'Sunken Acid', 'One-Way Grate'][t] || t);
+      tip.innerHTML = `<b>Tile (${c}, ${r})</b> · (${Math.round(wx)}, ${Math.round(wy)} px)<br>Type: ${tName}`;
+      tip.style.left = Math.min(canvas.width - 210, mx + 14) + 'px';
+      tip.style.top  = Math.min(canvas.height - 60, my + 14) + 'px';
+      tip.style.display = 'block';
+    });
+
+    window.addEventListener('resize', () => { fitToView(); render(); });
+    loadLevelPreview(7);
+  </script>
+</body>
+</html>

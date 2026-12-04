@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Super Mole Rat – Background Music Preview (15 Tracks)</title>
+  <script src="js/music.js"></script>
+  <script src="js/music_extra.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #12171b;
+      color: #e6edf3;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 28px 16px 40px;
+      gap: 16px;
+      min-height: 100vh;
+    }
+    .wrap { width: 100%; max-width: 780px; display: flex; flex-direction: column; gap: 14px; }
+    header { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+    h1 { font-size: 22px; color: #7ce68f; }
+    .sub { font-size: 13px; color: #9aa7b2; margin-top: 3px; }
+    .controls {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      background: #1b2229; border: 1px solid #2d3844; border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .filter-pills { display: flex; gap: 6px; }
+    .pill {
+      background: #25313c; color: #b9c6d2; border: 1px solid #394857;
+      border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer;
+    }
+    .pill.active { background: #215131; border-color: #5cd476; color: #eaffef; font-weight: 600; }
+    .controls label { font-size: 13px; color: #b9c6d2; display: flex; align-items: center; gap: 8px; }
+    input[type="range"] { accent-color: #5cd476; cursor: pointer; }
+    .stop-btn {
+      margin-left: auto;
+      background: #3a2326; color: #f6b2b2; border: 1px solid #8a4248;
+      border-radius: 7px; padding: 6px 14px; font-size: 13px; cursor: pointer;
+    }
+    .stop-btn:hover { background: #4d2c30; }
+
+    .grid { display: flex; flex-direction: column; gap: 10px; }
+    .track {
+      display: grid;
+      grid-template-columns: 48px 1fr auto;
+      align-items: center;
+      gap: 14px;
+      background: #1b2229;
+      border: 1.5px solid #2d3844;
+      border-radius: 11px;
+      padding: 14px 16px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .track.playing {
+      background: #172b20;
+      border-color: #5cd476;
+    }
+    .play-btn {
+      width: 44px; height: 44px; border-radius: 50%;
+      background: #253340; color: #dff7e5;
+      border: 1.5px solid #486074;
+      font-size: 17px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.12s, transform 0.1s;
+    }
+    .play-btn:hover { background: #2f4556; transform: scale(1.04); }
+    .track.playing .play-btn {
+      background: #2e8b47; border-color: #72e68d; color: #fff;
+    }
+    .meta h2 { font-size: 16px; color: #ecf4f0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tag {
+      font-size: 11px; font-weight: 600;
+      background: #263442; color: #9ec8e8;
+      padding: 2px 8px; border-radius: 999px;
+    }
+    .track.playing .tag { background: #1f4f2d; color: #9bf0ad; }
+    .meta p { font-size: 12.5px; color: #9fb0be; margin-top: 4px; line-height: 1.4; }
+    .bars {
+      display: flex; align-items: flex-end; gap: 4px; height: 28px; width: 42px;
+      justify-content: center;
+    }
+    .bar {
+      width: 7px; height: 4px; border-radius: 2px;
+      background: #3a4a58; transition: height 0.06s;
+    }
+    .track.playing .bar { background: #6be284; }
+    .note {
+      font-size: 12px; color: #8796a4; text-align: center; margin-top: 4px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Super Mole Rat — Background Music Audition</h1>
+        <div class="sub">Click any track to listen (synthesized live in your browser, loops seamlessly)</div>
+      </div>
+    </header>
+
+    <div class="controls">
+      <div class="filter-pills" id="filters">
+        <button class="pill active" data-filter="all">All (15)</button>
+        <button class="pill" data-filter="new">New (6–15)</button>
+        <button class="pill" data-filter="orig">Original (1–5)</button>
+      </div>
+      <label>Volume <input id="vol" type="range" min="0" max="100" value="45"></label>
+      <span id="now-playing" style="font-size:12.5px;color:#8ee89f;">Stopped</span>
+      <button class="stop-btn" id="stop-all">■ Stop</button>
+    </div>
+
+    <div class="grid" id="track-list"></div>
+
+    <div class="note">Tip: You can pick one main theme, or assign different tracks to different acts (e.g. Lab/Vents, City/Grass, Forest/Boss).</div>
+  </div>
+
+  <script>
+    const listEl = document.getElementById('track-list');
+    const nowEl  = document.getElementById('now-playing');
+    const volEl  = document.getElementById('vol');
+    const origIds = ['dojo_sid', 'arcade_bounce', 'spy_5_4', 'shadow_strings', 'lab_dash'];
+    const newIds  = [
+      'halo_glow', 'west_coast_still', 'giana_dream', 'commando_charge', 'outrun_sunset',
+      'bubble_pop', 'turrican_hero', 'castlevania_crypt', 'dig_dug_groove', 'tetris_folk'
+    ];
+    const trackOrder = origIds.concat(newIds);
+
+    const cardMap = {};
+
+    trackOrder.forEach(id => {
+      const t = MUSIC_TRACKS[id];
+      const isNew = newIds.includes(id);
+      const card = document.createElement('div');
+      card.className = 'track';
+      card.dataset.group = isNew ? 'new' : 'orig';
+      card.innerHTML = `
+        <button class="play-btn" aria-label="Play ${t.title}">▶</button>
+        <div class="meta">
+          <h2>${t.title} <span class="tag">${t.inspiration}</span> <span class="tag">${t.bpm} BPM</span></h2>
+          <p>${t.description}</p>
+        </div>
+        <div class="bars">
+          <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+        </div>
+      `;
+      const btn = card.querySelector('.play-btn');
+      btn.addEventListener('click', () => {
+        const st = MusicEngine.getState();
+        if (st.isPlaying && st.trackId === id) {
+          MusicEngine.stop();
+        } else {
+          MusicEngine.play(id);
+        }
+        refreshUI();
+      });
+      listEl.appendChild(card);
+      cardMap[id] = { card, btn, bars: card.querySelectorAll('.bar') };
+    });
+
+    document.querySelectorAll('#filters .pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('#filters .pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        const f = pill.dataset.filter;
+        trackOrder.forEach(id => {
+          const card = cardMap[id].card;
+          card.style.display = (f === 'all' || card.dataset.group === f) ? '' : 'none';
+        });
+      });
+    });
+
+    volEl.addEventListener('input', () => MusicEngine.setVolume(volEl.value / 100));
+    document.getElementById('stop-all').addEventListener('click', () => {
+      MusicEngine.stop();
+      refreshUI();
+    });
+
+    function refreshUI() {
+      const st = MusicEngine.getState();
+      nowEl.textContent = st.isPlaying && st.trackId
+        ? ('Playing: ' + MUSIC_TRACKS[st.trackId].title)
+        : 'Stopped';
+      trackOrder.forEach(id => {
+        const active = st.isPlaying && st.trackId === id;
+        cardMap[id].card.classList.toggle('playing', active);
+        cardMap[id].btn.textContent = active ? '■' : '▶';
+      });
+    }
+
+    function animateBars() {
+      const st = MusicEngine.getState();
+      trackOrder.forEach(id => {
+        const active = st.isPlaying && st.trackId === id;
+        const bars = cardMap[id].bars;
+        for (let i = 0; i < bars.length; i++) {
+          const h = active ? Math.max(4, Math.round(st.levels[i] * 26)) : 4;
+          bars[i].style.height = h + 'px';
+        }
+      });
+      requestAnimationFrame(animateBars);
+    }
+    animateBars();
+  </script>
+</body>
+
+</html>

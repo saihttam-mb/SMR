@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Super Mole Rat – Levels 1–10 Visual Preview</title>
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.7.0/lib/p5.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/themes_outdoor.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #14181c;
+      color: #e6edf3;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px 16px 28px;
+      gap: 12px;
+      min-height: 100vh;
+    }
+    header {
+      width: 800px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    h1 { font-size: 18px; font-weight: 700; color: #7ce68f; letter-spacing: 0.3px; }
+    .hint { font-size: 12px; color: #9aa7b2; }
+    .toolbar {
+      width: 800px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: #1d242b;
+      border: 1px solid #2e3944;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .tabs, .toggles { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    button {
+      background: #27313b;
+      color: #dce4ec;
+      border: 1px solid #3c4b59;
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    button:hover { background: #32404d; }
+    button.active {
+      background: #255a34;
+      border-color: #5cd476;
+      color: #eaffef;
+      font-weight: 600;
+    }
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      color: #c7d2dc;
+      cursor: pointer;
+      user-select: none;
+    }
+    #canvas-host {
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+      border: 1px solid #313d48;
+      line-height: 0;
+    }
+    .legend {
+      width: 800px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      font-size: 12.5px;
+    }
+    .card {
+      background: #1d242b;
+      border: 1px solid #2e3944;
+      border-radius: 8px;
+      padding: 9px 11px;
+      line-height: 1.45;
+    }
+    .card b { color: #8ee89f; display: block; margin-bottom: 2px; }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>Super Mole Rat — Levels 1–10 Visual Direction Preview</h1>
+    <span class="hint">Keys 1–9, 0 switch level · Space pauses scroll · ←/→ scrub</span>
+  </header>
+
+  <div class="toolbar">
+    <div class="tabs" id="theme-tabs">
+      <button data-theme="lab1">1 · Lab</button>
+      <button data-theme="lab2">2 · Bio-Hazard</button>
+      <button data-theme="vent1">3 · Air Ducts</button>
+      <button data-theme="vent2">4 · Exhaust</button>
+      <button data-theme="city1" class="active">5 · City Alleys</button>
+      <button data-theme="city2">6 · Downtown Night</button>
+      <button data-theme="grass1">7 · Sunny Meadow</button>
+      <button data-theme="grass2">8 · Golden Fields</button>
+      <button data-theme="forest1">9 · Woodland Edge</button>
+      <button data-theme="forest2">10 · Deep Forest</button>
+    </div>
+    <div class="toggles">
+      <label><input type="checkbox" id="chk-scroll" checked> Auto-scroll</label>
+      <label><input type="checkbox" id="chk-labels" checked> Labels</label>
+      <label><input type="checkbox" id="chk-rim" checked> Enemy Rim</label>
+    </div>
+  </div>
+
+  <div id="canvas-host"></div>
+
+  <div class="legend" id="legend">
+    <div class="card"><b>Zone</b><span id="leg-zone"></span></div>
+    <div class="card"><b>Solid Hurdle (Jump Over / Stand On)</b><span id="leg-hurdle"></span></div>
+    <div class="card"><b>Floor Hazard (Must Jump Over)</b><span id="leg-hazard"></span></div>
+  </div>
+
+  <script>
+    const FLOOR_Y = 520;
+    let activeThemeId = 'lab1';
+    let scrollX = 0;
+    let autoScroll = true;
+    let showLabels = true;
+    let showEnemyRim = true;
+
+    // Realistic platformer pacing loop (2200 px):
+    //   - Solid hurdle #1 at wx=460
+    //   - Floor hazard    at wx=1120  (660 px breathing room — ~2.2 full jump arcs!)
+    //   - Solid hurdle #2 at wx=1760  (640 px clearance; showcases 2nd tabletop variant on Lab 1)
+    //   - Spider platform at wx=1340  (well clear of both floor obstacles!)
+    const LOOP_W = 2200;
+
+    const samplePlatforms = [
+      { wx: 180,  y: 385, w: 145, h: 15, moving: false, tag: 'Static Platform' },
+      { wx: 690,  y: 305, w: 115, h: 15, moving: true, dir: 'vertical', range: 34, speed: 0.03, tag: 'Moving Platform' },
+      { wx: 1360, y: 345, w: 150, h: 15, moving: false, hasSpider: true },
+      { wx: 1940, y: 385, w: 130, h: 15, moving: false, hasKey: true }
+    ];
+
+    const sampleFloorElements = [
+      { kind: 'hurdle', wx: 460,  variant: 0, phase: 0.0 },
+      { kind: 'hazard', wx: 1080, variant: 0, phase: 0.3 },
+      { kind: 'hurdle', wx: 1730, variant: 1, phase: 1.1 }
+    ];
+
+    function setTheme(id) {
+      activeThemeId = id;
+      document.querySelectorAll('#theme-tabs button').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === id);
+      });
+      const t = LEVEL_THEMES[id];
+      document.getElementById('leg-zone').textContent   = 'Level ' + t.levelNum + ' — ' + t.name + ' (' + t.subtitle + ')';
+      document.getElementById('leg-hurdle').textContent = t.hurdleLabel;
+      document.getElementById('leg-hazard').textContent = t.hazardLabel;
+    }
+
+    document.querySelectorAll('#theme-tabs button').forEach(btn => {
+      btn.addEventListener('click', () => setTheme(btn.dataset.theme));
+    });
+    document.getElementById('chk-scroll').addEventListener('change', e => autoScroll = e.target.checked);
+    document.getElementById('chk-labels').addEventListener('change', e => showLabels = e.target.checked);
+    document.getElementById('chk-rim').addEventListener('change', e => showEnemyRim = e.target.checked);
+
+    function setup() {
+      const c = createCanvas(800, 600);
+      c.parent('canvas-host');
+      frameRate(60);
+      const params = new URLSearchParams(window.location.search);
+      const paramTheme = params.get('theme');
+      const paramOffset = parseFloat(params.get('offset'));
+      if (!isNaN(paramOffset)) scrollX = paramOffset;
+      setTheme((paramTheme && LEVEL_THEMES[paramTheme]) ? paramTheme : 'city1');
+    }
+
+    function _wrapScreenX(wx) {
+      return (((wx + scrollX) % LOOP_W) + LOOP_W) % LOOP_W - 180;
+    }
+
+    function drawTag(x, y, txt, col) {
+      if (!showLabels) return;
+      if (x < -80 || x > width + 80) return;
+      push();
+      textSize(11);
+      textAlign(CENTER, CENTER);
+      let tw = textWidth(txt) + 14;
+      noStroke();
+      fill(12, 18, 22, 195);
+      rect(x - tw / 2, y - 10, tw, 20, 5);
+      stroke(col[0], col[1], col[2], 210);
+      strokeWeight(1);
+      noFill();
+      rect(x - tw / 2, y - 10, tw, 20, 5);
+      noStroke();
+      fill(col[0], col[1], col[2]);
+      text(txt, x, y);
+      pop();
+    }
+
+    function draw() {
+      if (autoScroll) scrollX -= 2.6;
+      if (keyIsDown(RIGHT_ARROW) || keyIsDown(68)) scrollX -= 6;
+      if (keyIsDown(LEFT_ARROW)  || keyIsDown(65)) scrollX += 6;
+
+      const theme = LEVEL_THEMES[activeThemeId];
+
+      // 1. Background (3-layer parallax)
+      drawThemedBackground(activeThemeId, scrollX, FLOOR_Y);
+
+      // 2. Platforms (static & moving) + spider (omitted on Lab 1-2 & City 5-6) + key
+      const hasSpidersHere = (theme.levelNum >= 3 && theme.levelNum !== 5 && theme.levelNum !== 6);
+      const isCityPreview  = (theme.levelNum === 5 || theme.levelNum === 6);
+
+      for (let p of samplePlatforms) {
+        let sx = _wrapScreenX(p.wx);
+        let sy = p.moving ? p.y + sin(frameCount * p.speed) * p.range : p.y;
+        drawThemedPlatform(activeThemeId, sx, sy, p.w, p.h, p.moving, p.wx);
+
+        if (p.tag) {
+          drawTag(sx + p.w / 2, sy - 20, p.tag, p.moving ? [130, 215, 255] : [170, 240, 185]);
+        }
+
+        if (p.hasSpider && hasSpidersHere) {
+          let spX = sx + p.w / 2;
+          let threadLen = 55 + (sin(frameCount * 0.045) + 1) * 42;
+          let spY = sy + p.h + threadLen;
+          stroke(205, 205, 220, 210);
+          strokeWeight(1.4);
+          line(spX, sy + p.h, spX, spY - 12);
+          noStroke();
+          push();
+          translate(spX, spY);
+          if (showEnemyRim) drawEnemyContrastHalo(28, 24, theme.darkBiome);
+          drawSpider(28, 24);
+          pop();
+        }
+
+        if (p.hasKey) {
+          push();
+          translate(sx + p.w / 2, sy - 26 + sin(frameCount * 0.07) * 5);
+          noStroke();
+          fill(255, 215, 0, 70);
+          ellipse(0, 0, 42, 42);
+          drawKeyShape();
+          pop();
+        }
+      }
+
+      // 3. Floor obstacles (spaced ~620–660 px apart — realistic breathing room)
+      let ratX = 220;
+      let hop  = 0;
+
+      for (let ob of sampleFloorElements) {
+        let ox = _wrapScreenX(ob.wx);
+        if (ob.kind === 'hurdle') {
+          let sz = theme.hurdleSize;
+          drawFloorObstacle(theme.hurdleType, ox, FLOOR_Y, sz.w, sz.h, ob.phase, ob.variant);
+          drawTag(ox, FLOOR_Y - sz.h - 18, 'SOLID HURDLE', [135, 245, 165]);
+          let d = abs(ratX - ox);
+          if (d < 92) hop = max(hop, cos((d / 92) * HALF_PI) * (sz.h + 44));
+        } else {
+          let sz = theme.hazardSize;
+          drawFloorObstacle(theme.hazardType, ox, FLOOR_Y, sz.w, sz.h, ob.phase, 0);
+          let tagH = (theme.hazardType === 'steam_vent' || theme.hazardType === 'manhole_steam') ? 116 : 44;
+          drawTag(ox, FLOOR_Y - tagH, 'FLOOR HAZARD', [255, 130, 110]);
+          let d = abs(ratX - ox);
+          if (d < 90) hop = max(hop, cos((d / 90) * HALF_PI) * 105);
+        }
+      }
+
+      // 4. Sample enemies (City: swooping Pigeon & jumping Rat; others: Bee & Ant)
+      let flierX = _wrapScreenX(860 - frameCount * 0.55);
+      let flierY = isCityPreview
+        ? (225 + sin(frameCount * 0.06) * 56)
+        : (215 + sin(frameCount * 0.06) * 14);
+      push();
+      translate(flierX, flierY);
+      if (isCityPreview) {
+        if (showEnemyRim) drawEnemyContrastHalo(42, 28, theme.darkBiome);
+        drawPigeon(42, 28, sin(frameCount * 0.35) * 4);
+      } else {
+        drawBee(30, 22, sin(frameCount * 0.35) * 4);
+      }
+      pop();
+
+      let groundX = _wrapScreenX(1580 - frameCount * 0.35);
+      let ratJump = 0;
+      if (isCityPreview && abs(groundX - 400) < 95) {
+        ratJump = cos((abs(groundX - 400) / 95) * HALF_PI) * 85;
+      }
+      push();
+      translate(groundX, FLOOR_Y - (isCityPreview ? 12 : 10) - ratJump);
+      if (showEnemyRim) drawEnemyContrastHalo(isCityPreview ? 46 : 32, isCityPreview ? 24 : 20, theme.darkBiome);
+      if (isCityPreview) drawCityRat(46, 24, 0, ratJump > 2);
+      else               drawAnt(32, 20, 0);
+      pop();
+
+      // 5. Mole Rat running along surface (hops cleanly over obstacles)
+      let anim = (autoScroll || keyIsDown(RIGHT_ARROW) || keyIsDown(LEFT_ARROW)) ? sin(frameCount * 0.32) : 0;
+      let bob  = (hop === 0 && anim !== 0) ? -abs(anim) * 2 : 0;
+
+      push();
+      translate(ratX, FLOOR_Y - 20 - hop + bob);
+      drawMoleRat(anim);
+      pop();
+
+      // 6. Top zone header strip
+      push();
+      noStroke();
+      fill(0, 0, 0, 128);
+      rect(0, 0, width, 44);
+      fill(205, 245, 212);
+      textSize(15);
+      textAlign(CENTER, TOP);
+      textStyle(BOLD);
+      text('Level ' + theme.levelNum + '  ·  ' + theme.name, width / 2, 7);
+      textStyle(NORMAL);
+      fill(170, 196, 185);
+      textSize(11);
+      text(theme.subtitle, width / 2, 26);
+      pop();
+    }
+
+    function keyPressed() {
+      const keyMap = {
+        '1': 'lab1',   '2': 'lab2',   '3': 'vent1',   '4': 'vent2',
+        '5': 'city1',  '6': 'city2',  '7': 'grass1',  '8': 'grass2',
+        '9': 'forest1','0': 'forest2'
+      };
+      if (keyMap[key]) setTheme(keyMap[key]);
+      if (key === ' ') {
+        autoScroll = !autoScroll;
+        document.getElementById('chk-scroll').checked = autoScroll;
+        return false;
+      }
+      if (keyCode === LEFT_ARROW || keyCode === RIGHT_ARROW) return false;
+    }
+  </script>
+</body>
+
+</html>
