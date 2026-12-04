@@ -43,8 +43,9 @@ const LV9B_RIDDLES = [
 //  State Initialization
 // ══════════════════════════════════════════════════════════════════
 SewerSideviewStage.prototype._initLv9bState = function () {
-  this.colorShaft  = null;
-  this.wallPlants  = [];
+  this.colorShaft    = null;
+  this.wallPlants    = [];
+  this.shaftPiranhas = [];
 };
 
 // ══════════════════════════════════════════════════════════════════
@@ -76,11 +77,11 @@ SewerSideviewStage.prototype._buildLevel9b = function () {
   this._addLightBeam(348, 17, 20);
   this._addGlyph(344, 19, 'TOO WIDE TO JUMP', 'RIDE THE RAFT FROM THE BOTTOM');
 
-  // 3. Carve the Grand Vertical Raft Shaft (cols 356..373 = 18 tiles = 432 px wide — unjumpable!)
+  // 3. Carve the Grand Vertical Raft Shaft (cols 356..368 = 13 tiles = 312 px wide — narrower, still unjumpable!)
   //    Runs from top level (row 12) all the way down to the bottom pool basin (row 180)!
-  const shC1 = 356, shC2 = 373;
+  const shC1 = 356, shC2 = 368;
   this._fillRect(shC1, 12, shC2, 180, SSV_EMPTY);
-  // Crisp pipe-rimmed shaft walls left (355) & right (374), leaving Tier 1 & Tier 5 openings clear
+  // Crisp pipe-rimmed shaft walls left (355) & right (369), leaving Tier 1 & Tier 5 openings clear
   for (let r = 12; r <= 181; r++) {
     if (r > 20 && r < 173) this.grid[r][shC1 - 1] = SSV_PIPE;
     if (r > 20)            this.grid[r][shC2 + 1] = SSV_PIPE;
@@ -91,14 +92,14 @@ SewerSideviewStage.prototype._buildLevel9b = function () {
   // Connect Tier 5 Undercroft (row 176) right into the bottom of the Grand Shaft!
   this._carveTunnel(340, 176, shC1, 4, true);
 
-  // 4. Carve the Top-Right Exit Chamber (cols 374..404, row 20) — reachable ONLY by rising on the raft!
-  this._carveTunnel(shC2 + 1, 20, 404, 5, true);
-  this._addLightBeam(392, 16, 20);
-  this._addGlyph(384, 19, 'UPPER EXIT', 'WELL PLAYED!');
-  this._addCoins(378, 386, 19, 3);
+  // 4. Carve the Top-Right Exit Chamber (cols 369..399, row 20) — reachable ONLY by rising on the raft!
+  this._carveTunnel(shC2 + 1, 20, 399, 5, true);
+  this._addLightBeam(386, 16, 20);
+  this._addGlyph(379, 19, 'UPPER EXIT', 'WELL PLAYED!');
+  this._addCoins(373, 381, 19, 3);
 
   // Relocate Exit Hatch from Tier 5 bottom-right to the Top-Right Exit Chamber!
-  this.exitObj = { x: 394 * T, y: 19.5 * T, w: 42, h: 46, isFloorHatch: false };
+  this.exitObj = { x: 388 * T, y: 19.5 * T, w: 42, h: 46, isFloorHatch: false };
 
   // 5. Initialize the Color-Mixing Floating Raft & Rising Water Shaft
   const shCX    = ((shC1 + shC2 + 1) * 0.5) * T; // center X of shaft
@@ -121,33 +122,44 @@ SewerSideviewStage.prototype._buildLevel9b = function () {
     confirmTimer: 0,
     wrongCooldown: 0,
     riseSpeed: 0.72,   // Slow, fair ascent (~43 px/sec) so dodging wall plants left/right feels great!
+    piranhasSpawned: false,
+    stillTimer: 0,
+    lastPlayerX: shCX,
     raft: {
       x:     shCX,
       y:     startY - 3,
       prevY: startY - 3,
       dy:    0,
-      w:     356,      // ~14.8 tiles wide inside 18-tile shaft -> plenty of room to dodge left/right!
+      w:     256,      // ~10.7 tiles wide inside 13-tile shaft
       h:     14
     },
     valves: [
-      { id: 'RED',    offsetX: -40, open: false, spin: 0, col: [235, 62, 62],  glow: [255, 115, 115] },
+      { id: 'RED',    offsetX: -36, open: false, spin: 0, col: [235, 62, 62],  glow: [255, 115, 115] },
       { id: 'YELLOW', offsetX:   0, open: false, spin: 0, col: [242, 202, 52], glow: [255, 236, 128] },
-      { id: 'BLUE',   offsetX:  40, open: false, spin: 0, col: [56, 158, 248], glow: [125, 210, 255] }
+      { id: 'BLUE',   offsetX:  36, open: false, spin: 0, col: [56, 158, 248], glow: [125, 210, 255] }
     ]
   };
 
   // 6. Place Flesh-Eating Plants on the RIGHT wall and higher up on the LEFT wall for each of the 3 rises!
-  //    Each plant reaches ~185 px across the near half of the raft, leaving ~170 px of safe room on the opposite side.
+  //    (6 on the right + 6 on the left = 12 alternating plants total, 4 per rise!)
+  //    Each plant reaches 212 px into the 312 px shaft — reaching past the center valves so the mole rat
+  //    is ONLY safe at the far opposite edge (~72 px safe zone)!
   const plantDefs = [
     // Rise 1 (row 176 -> row 124)
-    { side:  1, row: 156 }, // Right wall -> move LEFT on raft!
-    { side: -1, row: 138 }, // Higher up on Left wall -> move RIGHT on raft!
+    { side:  1, row: 165 }, // Right wall -> safe ONLY at far LEFT of raft!
+    { side: -1, row: 154 }, // Left wall  -> safe ONLY at far RIGHT of raft!
+    { side:  1, row: 143 }, // Right wall -> safe ONLY at far LEFT!
+    { side: -1, row: 133 }, // Left wall  -> safe ONLY at far RIGHT!
     // Rise 2 (row 124 -> row 72)
-    { side:  1, row: 104 }, // Right wall -> move LEFT!
-    { side: -1, row:  86 }, // Higher up on Left wall -> move RIGHT!
+    { side:  1, row: 114 },
+    { side: -1, row: 103 },
+    { side:  1, row:  92 },
+    { side: -1, row:  82 },
     // Rise 3 (row 72 -> row 20)
-    { side:  1, row:  54 }, // Right wall -> move LEFT!
-    { side: -1, row:  36 }  // Higher up on Left wall -> move RIGHT!
+    { side:  1, row:  63 },
+    { side: -1, row:  52 },
+    { side:  1, row:  41 },
+    { side: -1, row:  31 }
   ];
   for (let pd of plantDefs) {
     let anchorX = (pd.side > 0) ? (shC2 + 1) * T : shC1 * T;
@@ -155,8 +167,8 @@ SewerSideviewStage.prototype._buildLevel9b = function () {
       side:     pd.side, // +1 = anchored on RIGHT wall (lunges LEFT); -1 = anchored on LEFT wall (lunges RIGHT)
       anchorX:  anchorX,
       y:        (pd.row + 0.5) * T,
-      maxReach: 185,
-      extend:   0.22,
+      maxReach: 212,
+      extend:   0.20,
       headX:    anchorX - pd.side * 42,
       state:    'idle', // 'idle' | 'telegraph' | 'snap' | 'retract'
       timer:    0,
@@ -357,6 +369,114 @@ SewerSideviewStage.prototype._updateLv9bPostPlayer = function () {
         // Push gently away from the biting wall toward the safe side of the raft
         p.vx = -pl.side * 3.6;
         p.vy = -4.2;
+      }
+    }
+  }
+
+  // ── Shaft Piranhas (Normal & Hard modes ONLY; appear before Riddle 2!) ──
+  if (difficulty !== 'easy' && !cs.piranhasSpawned && cs.waterY <= 136 * this.tileSize) {
+    cs.piranhasSpawned = true;
+    let pCount = (difficulty === 'hard') ? 3 : 2;
+    for (let i = 0; i < pCount; i++) {
+      this.shaftPiranhas.push({
+        x:        cs.x1 + 50 + i * 85,
+        y:        cs.waterY + 26 + i * 11,
+        depthOff: 26 + i * 11,
+        dir:      (i % 2 === 0) ? 1 : -1,
+        speed:    (1.45 + i * 0.25) * getDifficultyCfg().speedMul,
+        state:    'swim', // 'swim' | 'aim' | 'snap' | 'return'
+        timer:    0,
+        targetX:  cs.cx,
+        vy:       0,
+        cooldown: 40 + i * 25,
+        phase:    i * 2.1
+      });
+    }
+    this._spawnPopup(rf.x, rf.y - 52, 'PIRANHAS UNDER THE RAFT — KEEP MOVING!', [255, 130, 120], 14);
+  }
+
+  // Track if the mole rat stays in one position on the raft too long
+  let onRaft = (p.standingColorRaft || (abs(p.x - rf.x) < rf.w / 2 && abs(p.y - (rf.y - rf.h / 2 - hh)) < 26));
+  if (this.shaftPiranhas.length > 0 && onRaft && cs.state !== 'done') {
+    if (abs(p.x - cs.lastPlayerX) < 18) {
+      cs.stillTimer++;
+    } else {
+      cs.lastPlayerX = p.x;
+      cs.stillTimer  = 0;
+    }
+  } else {
+    cs.stillTimer  = 0;
+    cs.lastPlayerX = p.x;
+  }
+
+  let triggerStillFrames = (difficulty === 'hard') ? 85 : 115; // ~1.9s Normal, ~1.4s Hard
+  let anyActiveHunter = this.shaftPiranhas.some(pi => pi.state === 'approach' || pi.state === 'aim' || pi.state === 'snap');
+
+  // If player stayed in one place too long, pick the CLOSEST swimming piranha to swim smoothly underneath (never teleport!)
+  if (!anyActiveHunter && cs.stillTimer >= triggerStillFrames && onRaft) {
+    let best = null, bestD = 99999;
+    for (let pi of this.shaftPiranhas) {
+      if (pi.state === 'swim' && pi.cooldown <= 0) {
+        let d = abs(pi.x - p.x);
+        if (d < bestD) { bestD = d; best = pi; }
+      }
+    }
+    if (best) {
+      best.state   = 'approach';
+      best.targetX = constrain(p.x, rf.x - rf.w / 2 + 12, rf.x + rf.w / 2 - 12);
+    }
+  }
+
+  for (let pi of this.shaftPiranhas) {
+    if (pi.cooldown > 0) pi.cooldown--;
+    let swimY = cs.waterY + pi.depthOff + sin(simFrame * 0.1 + pi.phase) * 3;
+
+    if (pi.state === 'swim') {
+      pi.x += pi.dir * pi.speed;
+      if (pi.x <= cs.x1 + 24)        { pi.x = cs.x1 + 24;        pi.dir =  1; }
+      if (pi.x >= cs.x1 + cs.w - 24) { pi.x = cs.x1 + cs.w - 24; pi.dir = -1; }
+      pi.y = lerp(pi.y, swimY, 0.18);
+    } else if (pi.state === 'approach') {
+      // Smooth realistic swim toward the player's spot — NO sudden jumping across the raft!
+      if (!onRaft || abs(p.x - pi.targetX) > 28) {
+        pi.state = 'swim';
+        continue;
+      }
+      let dx = pi.targetX - pi.x;
+      let appSpd = min(2.6, pi.speed * 1.45);
+      pi.dir = (dx >= 0) ? 1 : -1;
+      pi.y   = lerp(pi.y, cs.waterY + 18, 0.12);
+      if (abs(dx) <= appSpd + 3) {
+        pi.x     = pi.targetX;
+        pi.state = 'aim';
+        pi.timer = 34; // clear visual "looking up & bubbling" telegraph!
+      } else {
+        pi.x += Math.sign(dx) * appSpd;
+      }
+    } else if (pi.state === 'aim') {
+      pi.timer--;
+      pi.y = lerp(pi.y, cs.waterY + 14, 0.2);
+      if (pi.timer <= 0) {
+        pi.state = 'snap';
+        pi.timer = 24;
+        pi.vy    = -6.8;
+        if (typeof JungleSFX !== 'undefined' && JungleSFX.jawSnap) JungleSFX.jawSnap();
+      }
+    } else if (pi.state === 'snap') {
+      pi.timer--;
+      pi.vy += 0.44;
+      pi.y  += pi.vy;
+      // Snap bite check against mole rat!
+      if (!p.hiddenInShadow && abs(p.x - pi.x) < (hw + 14) && abs(p.y - pi.y) < (hh + 14)) {
+        this._damagePlayer(false);
+        cs.stillTimer = 0;
+      }
+      if (pi.y >= swimY && pi.vy > 0) {
+        pi.y        = swimY;
+        pi.vy       = 0;
+        pi.state    = 'swim';
+        pi.cooldown = 60;
+        cs.stillTimer = 0;
       }
     }
   }
@@ -577,6 +697,53 @@ SewerSideviewStage.prototype._drawLv9bWorld = function () {
     fill(245, 225, 110);
     ellipse(-9, -4, 3.5, 3.5);
     ellipse(-6,  4, 3, 3);
+    pop();
+  }
+
+  // 6. Swimming & Upward-Snapping Piranhas under the Raft!
+  for (let pi of this.shaftPiranhas) {
+    push();
+    translate(pi.x, pi.y);
+    // Telegraph bubbles rising straight up to the raft planks when aiming!
+    if (pi.state === 'aim') {
+      noStroke();
+      fill(255, 245, 220, 210);
+      for (let b = 0; b < 3; b++) {
+        let by = -8 - ((frameCount * 1.8 + b * 8) % 24);
+        ellipse(sin(frameCount * 0.4 + b) * 4, by, 4.5, 4.5);
+      }
+    }
+    if (pi.state === 'aim' || pi.state === 'snap') {
+      rotate(-HALF_PI); // Look straight UP at the mole rat!
+    } else if (pi.dir < 0) {
+      scale(-1, 1);
+    }
+    noStroke();
+    // Swishing forked crimson tail
+    let sw = sin(frameCount * 0.35 + pi.phase) * 3;
+    fill(195, 42, 54);
+    triangle(-10, 0, -18, -6 + sw, -18, 6 + sw);
+    // Silver-crimson armored piranha body
+    stroke(34, 18, 22);
+    strokeWeight(1.3);
+    fill(222, 68, 74);
+    ellipse(0, 0, 22, 14);
+    noStroke();
+    fill(195, 208, 218);
+    ellipse(-1, -2.5, 16, 6);
+    // Spiky dorsal fin
+    fill(165, 32, 44);
+    triangle(-4, -6, 2, -11, 5, -6);
+    // Snapping underbite jaw + gleaming white fangs!
+    let chomp = (pi.state === 'snap') ? 5 : (pi.state === 'aim' ? 3 : 1);
+    fill(245, 248, 250);
+    triangle(6, -1 - chomp * 0.4, 10, -1 - chomp * 0.4, 8, 3);
+    triangle(7,  2 + chomp * 0.4, 11,  2 + chomp * 0.4, 9, -2);
+    // Glowing fierce yellow-red eye
+    fill(255, 232, 55);
+    ellipse(5, -2.5, 4.8, 4.8);
+    fill(220, 20, 20);
+    ellipse(5.8, -2.5, 2.2, 2.2);
     pop();
   }
 };

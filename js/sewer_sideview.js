@@ -391,7 +391,7 @@ SewerSideviewStage.prototype._addRat = function (c1, c2, floorRow, speed, opts) 
     vy: 0,
     minX: x1, maxX: x2,
     w: 24, h: 14,
-    vx: (speed || 1.7) * getDifficultyCfg().speedMul,
+    vx: (speed || 1.7) * 0.72 * getDifficultyCfg().speedMul,
     dir: 1,
     phase: random(TWO_PI),
     dead: false,

@@ -248,11 +248,12 @@ SewerSideviewStage.prototype._buildLevel9 = function () {
   let cageDoor  = this._addDoor('beast_cage9', 'RED', 46, 136, 140);
   let cageWheel = this._addValve('RED', 49, 140, {});
   this._addGlyph(50, 137, 'THE BEAST HUNGERS', 'IT NEVER STOPS — NOT EVEN AT THE EDGE');
-  // Smaller sunken acid pits along the long chase floor (2–3 tile hops)
+  // Smaller sunken acid pits along the long chase floor (2–3 tile hops) + 1 hanging Spider mid-corridor!
   for (let [a, b] of [[64, 66], [80, 81], [95, 97], [110, 111], [124, 126], [138, 139]]) {
     this._addSunkenAcidPit(a, b, 140, false, null);
     this._addCoins(a, b, 137, 2);
   }
+  this._addSpider(103, 135, 3.0);
   // The last alcove before the abyss: the ONLY place to hide from the Beast
   this._addShadowNiche(150, 140);
   // The wide Beast Pit (10 tiles = 240 px: impossible to jump across!)
@@ -511,7 +512,8 @@ SewerSideviewStage.prototype._updateLv9Extras = function () {
       if (cg.timer <= 0) { cg.state = 'chase'; cg.chaseFrames = 0; }
     } else if (cg.state === 'chase') {
       cg.chaseFrames++;
-      let base = (difficulty === 'easy') ? 2.55 : (difficulty === 'hard' ? 3.05 : 2.9);
+      // Mole rat runs at 3.15 px/frame: Easy = 2.45 (relaxed), Normal = 2.88 (tense, still slower), Hard = 3.04 (just barely slower!)
+      let base = (difficulty === 'easy') ? 2.45 : (difficulty === 'hard' ? 3.04 : 2.88);
       let gap  = p.x - front;
       let behind = p.x < cg.x - 200;
       let target;
@@ -522,8 +524,8 @@ SewerSideviewStage.prototype._updateLv9Extras = function () {
       } else {
         cg.lostTimer = 0;
         if (p.hiddenInShadow && p.x >= cg.hideX - 20) target = base + 0.6; // blind charge past the alcove!
-        else if (gap > 420) target = base + 0.7;
-        else if (gap < 120) target = base - 0.25;
+        else if (gap > 420) target = base + 0.55;
+        else if (gap < 120) target = base - (difficulty === 'hard' ? 0.06 : 0.18);
         else target = base;
       }
       cg.speed = lerp(cg.speed, target, 0.06);

@@ -68,10 +68,10 @@ function getThemeForLevel(lvl) {
   if (lvl === 4) return LEVEL_THEMES.vent2;
   if (lvl === 5 && LEVEL_THEMES.city1)    return LEVEL_THEMES.city1;
   if (lvl === 6 && LEVEL_THEMES.city2)    return LEVEL_THEMES.city2;
-  if (lvl >= 13 && LEVEL_THEMES.jungle13) return LEVEL_THEMES.jungle13;
   if (typeof SEWER_LEVEL_META !== 'undefined' && SEWER_LEVEL_META[lvl]) {
     return { id: 'sewer_' + lvl, levelNum: lvl, name: SEWER_LEVEL_META[lvl].name, darkBiome: true };
   }
+  if (lvl >= 13 && LEVEL_THEMES.jungle13) return LEVEL_THEMES.jungle13;
   return null;
 }
 
